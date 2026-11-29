@@ -54,9 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Uygulama arka plana gidip geri geldiğinde kilit açıksa tekrar kilitle.
+  // iOS'ta geçiş "active → inactive → background" sırasıyla olur. Yalnızca "background"
+  // durumunda kilitlenir; Face ID penceresi veya Kontrol Merkezi gibi kısa "inactive"
+  // durumları kilidi tetiklemez.
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (next) => {
-      const wentToBackground = appState.current === 'active' && next === 'background';
+      const wentToBackground = appState.current !== 'background' && next === 'background';
       appState.current = next;
       if (wentToBackground && (await isLockEnabled())) {
         const { data } = await supabase.auth.getSession();
