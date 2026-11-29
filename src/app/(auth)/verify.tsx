@@ -1,0 +1,78 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import { FormScreen } from '@/components/form-screen';
+import { TextField } from '@/components/text-field';
+import { authErrorMessage } from '@/lib/auth-errors';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/providers/auth-provider';
+
+type VerifyType = 'signup' | 'recovery';
+
+// E-postaya gelen tek kullanımlık kodu doğrular.
+// signup: hesap doğrulanır ve kullanıcı içeri girer.
+// recovery: kullanıcı yeni şifre belirleme ekranına geçer.
+export default function VerifyScreen() {
+  const params = useLocalSearchParams<{ email: string; type: VerifyType }>();
+  const email = params.email ?? '';
+  const type: VerifyType = params.type === 'recovery' ? 'recovery' : 'signup';
+  const { setRecovering } = useAuth();
+
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const verify = async () => {
+    const token = code.replace(/\s/g, '');
+    if (!/^\d{6,8}$/.test(token)) return setError('E-postadaki kodu eksiksiz gir.');
+
+    setError(null);
+    setLoading(true);
+    // Şifre sıfırlamada, oturum açılır açılmaz sekmeler yerine yeni şifre ekranına gidilsin.
+    if (type === 'recovery') setRecovering(true);
+    const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type });
+    setLoading(false);
+
+    if (verifyError) {
+      if (type === 'recovery') setRecovering(false);
+      setError(authErrorMessage(verifyError));
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    setInfo(null);
+    setResending(true);
+    const { error: resendError } =
+      type === 'signup'
+        ? await supabase.auth.resend({ type: 'signup', email })
+        : await supabase.auth.resetPasswordForEmail(email);
+    setResending(false);
+    if (resendError) setError(authErrorMessage(resendError));
+    else setInfo('Yeni kod gönderildi.');
+  };
+
+  return (
+    <FormScreen
+      title="Kodu gir"
+      subtitle={`${email} adresine bir kod gönderdik. E-posta gelmediyse gereksiz (spam) klasörüne de bak.${info ? `\n\n${info}` : ''}`}
+      error={error}>
+      <TextField
+        label="Doğrulama kodu"
+        value={code}
+        onChangeText={setCode}
+        keyboardType="number-pad"
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
+        maxLength={10}
+        returnKeyType="go"
+        onSubmitEditing={verify}
+      />
+      <Button title="Doğrula" onPress={verify} loading={loading} />
+      <Button title="Kodu tekrar gönder" variant="text" onPress={resend} loading={resending} />
+    </FormScreen>
+  );
+}
