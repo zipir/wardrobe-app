@@ -23,10 +23,12 @@ export default function SignUpScreen() {
 
     setError(null);
     setLoading(true);
-    const { error: signUpError } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
+    const { data, error: signUpError } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
     setLoading(false);
 
     if (signUpError) return setError(authErrorMessage(signUpError));
+    // E-posta doğrulaması kapalıysa oturum hemen açılır; uygulama sekmelere kendiliğinden geçer.
+    if (data.session) return;
     router.push({ pathname: '/verify', params: { email: normalizeEmail(email), type: 'signup' } });
   };
 
