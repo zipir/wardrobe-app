@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
 import { MIN_PASSWORD_LENGTH } from '@/constants/config';
+import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 import { normalizeEmail, validateEmail, validateNewPassword } from '@/lib/validation';
@@ -27,6 +28,7 @@ export default function SignUpScreen() {
     setLoading(false);
 
     if (signUpError) return setError(authErrorMessage(signUpError));
+    track('signed_up');
     // E-posta doğrulaması kapalıysa oturum hemen açılır; uygulama sekmelere kendiliğinden geçer.
     if (data.session) return;
     router.push({ pathname: '/verify', params: { email: normalizeEmail(email), type: 'signup' } });

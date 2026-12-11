@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
+import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
@@ -39,6 +40,8 @@ export default function VerifyScreen() {
     if (verifyError) {
       if (type === 'recovery') setRecovering(false);
       setError(authErrorMessage(verifyError));
+    } else if (type === 'signup') {
+      track('email_verified');
     }
   };
 

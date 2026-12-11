@@ -42,7 +42,8 @@
         {
           "faceIDPermission": "Gardırop'u Face ID ile kilitleyip açabilmen için kullanılır."
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

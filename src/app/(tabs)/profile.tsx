@@ -8,6 +8,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
+import { track } from '@/lib/analytics';
 import { Sentry } from '@/lib/monitoring';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
@@ -29,12 +30,21 @@ export default function ProfileScreen() {
     if (value && !(await authenticate('Face ID kilidini aç'))) return;
     await setLockEnabled(value);
     setLockOn(value);
+    track('app_lock_toggled', { enabled: value });
   };
 
   const signOut = () => {
     Alert.alert('Çıkış yap', 'Hesabından çıkmak istediğine emin misin?', [
       { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Çıkış yap', style: 'destructive', onPress: () => supabase.auth.signOut() },
+      {
+        text: 'Çıkış yap',
+        style: 'destructive',
+        onPress: () => {
+          // Olay, kullanıcı kimliği silinmeden önce gönderilir.
+          track('signed_out');
+          supabase.auth.signOut();
+        },
+      },
     ]);
   };
 

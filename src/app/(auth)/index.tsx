@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
+import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 import { normalizeEmail, validateEmail } from '@/lib/validation';
@@ -34,6 +35,7 @@ export default function SignInScreen() {
       return;
     }
     if (signInError) setError(authErrorMessage(signInError));
+    else track('signed_in');
   };
 
   return (

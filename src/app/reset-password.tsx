@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
 import { MIN_PASSWORD_LENGTH } from '@/constants/config';
+import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 import { validateNewPassword } from '@/lib/validation';
@@ -27,6 +28,7 @@ export default function ResetPasswordScreen() {
     setLoading(false);
 
     if (updateError) return setError(authErrorMessage(updateError));
+    track('password_reset_completed');
     setRecovering(false);
   };
 

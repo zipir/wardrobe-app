@@ -1,9 +1,11 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { PostHogProvider } from 'posthog-react-native';
 import { useColorScheme } from 'react-native';
 
 import { LockScreen } from '@/components/lock-screen';
+import { posthog, trackScreen } from '@/lib/analytics';
 import { Sentry } from '@/lib/monitoring';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
@@ -14,9 +16,12 @@ function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
+      {/* Otomatik yakalama kapalı: ekranlar aşağıda elle, olaylar izleme planına göre gönderilir. */}
+      <PostHogProvider client={posthog} autocapture={false}>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </PostHogProvider>
     </ThemeProvider>
   );
 }
@@ -24,6 +29,13 @@ function RootLayout() {
 function RootNavigator() {
   const { session, isLoading, isRecovering, isLocked } = useAuth();
   const signedIn = !!session;
+  const pathname = usePathname();
+
+  // Ekran görüntüleme olayı. Yol (örneğin /wardrobe) kişisel veri içermez; e-posta gibi
+  // parametreler yola dahil değildir.
+  useEffect(() => {
+    if (!isLoading) trackScreen(pathname);
+  }, [pathname, isLoading]);
 
   // Kayıtlı oturum okunana kadar açılış ekranı açık kalır; yanlış ekran bir an bile görünmez.
   useEffect(() => {

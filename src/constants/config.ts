@@ -10,4 +10,8 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_71LBW7_69njpJ8vPywlErA_D
 export const SENTRY_DSN =
   'https://2185b4d5595dd5a33caf22f3c9e31f91@o4512584634990592.ingest.de.sentry.io/4512584652750928';
 
+// PostHog proje anahtarı: olayların hangi projeye gideceğini söyler; gizli değildir.
+export const POSTHOG_PROJECT_KEY = 'phc_p7kwykpzux9za4LLcRr92zQH52BoDK9Fa45kQYZX8UyL';
+export const POSTHOG_HOST = 'https://eu.i.posthog.com';
+
 export const MIN_PASSWORD_LENGTH = 8;
