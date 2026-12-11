@@ -3,6 +3,7 @@ import { createContext, type ReactNode, use, useEffect, useRef, useState } from 
 import { AppState } from 'react-native';
 
 import { authenticate, isLockEnabled } from '@/lib/app-lock';
+import { setMonitoringUser } from '@/lib/monitoring';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = {
@@ -35,12 +36,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const locked = data.session ? await isLockEnabled() : false;
       if (!mounted) return;
       setSession(data.session);
+      setMonitoringUser(data.session?.user.id ?? null);
       setIsLocked(locked);
       setIsLoading(false);
     })();
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
+      setMonitoringUser(newSession?.user.id ?? null);
       if (!newSession) {
         setRecovering(false);
         setIsLocked(false);

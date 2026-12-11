@@ -4,11 +4,12 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { LockScreen } from '@/components/lock-screen';
+import { Sentry } from '@/lib/monitoring';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
@@ -48,3 +49,6 @@ function RootNavigator() {
     </>
   );
 }
+
+// Sentry.wrap, uygulamanın her yerindeki yakalanmamış hataları Sentry'ye raporlar.
+export default Sentry.wrap(RootLayout);

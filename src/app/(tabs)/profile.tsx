@@ -8,6 +8,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
+import { Sentry } from '@/lib/monitoring';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -68,6 +69,18 @@ export default function ProfileScreen() {
           </ThemedView>
 
           <Button title="Çıkış yap" variant="secondary" onPress={signOut} />
+
+          {__DEV__ ? (
+            // Yalnızca geliştirme sırasında görünür; TestFlight ve App Store sürümünde yoktur.
+            <Button
+              title="Sentry test hatası gönder"
+              variant="text"
+              onPress={() => {
+                Sentry.captureException(new Error('Gardırop Sentry test hatası'));
+                Alert.alert('Gönderildi', 'Birkaç saniye içinde Sentry\'de Issues sayfasında görünmeli.');
+              }}
+            />
+          ) : null}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
