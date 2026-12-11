@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
 import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
+import { getRememberedEmail, rememberEmail } from '@/lib/remembered-email';
 import { supabase } from '@/lib/supabase';
 import { normalizeEmail, validateEmail } from '@/lib/validation';
 
@@ -15,6 +17,14 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(true);
+
+  // Daha önce "Beni hatırla" ile kaydedilen e-posta varsa alana yaz.
+  useEffect(() => {
+    getRememberedEmail().then((saved) => {
+      if (saved) setEmail((current) => current || saved);
+    });
+  }, []);
 
   const signIn = async () => {
     const emailError = validateEmail(email);
@@ -34,8 +44,9 @@ export default function SignInScreen() {
       router.push({ pathname: '/verify', params: { email: normalizeEmail(email), type: 'signup' } });
       return;
     }
-    if (signInError) setError(authErrorMessage(signInError));
-    else track('signed_in');
+    if (signInError) return setError(authErrorMessage(signInError));
+    await rememberEmail(remember ? normalizeEmail(email) : null);
+    track('signed_in');
   };
 
   return (
@@ -60,6 +71,7 @@ export default function SignInScreen() {
         returnKeyType="go"
         onSubmitEditing={signIn}
       />
+      <Checkbox label="Beni hatırla" checked={remember} onChange={setRemember} />
       <Button title="Giriş yap" onPress={signIn} loading={loading} />
       <Button title="Şifremi unuttum" variant="text" onPress={() => router.push('/forgot-password')} />
       <Button title="Hesap oluştur" variant="secondary" onPress={() => router.push('/sign-up')} />

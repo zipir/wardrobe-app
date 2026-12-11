@@ -6,6 +6,7 @@ import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
 import { track } from '@/lib/analytics';
 import { authErrorMessage } from '@/lib/auth-errors';
+import { rememberEmail } from '@/lib/remembered-email';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -41,6 +42,7 @@ export default function VerifyScreen() {
       if (type === 'recovery') setRecovering(false);
       setError(authErrorMessage(verifyError));
     } else if (type === 'signup') {
+      await rememberEmail(email);
       track('email_verified');
     }
   };
