@@ -51,6 +51,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3421f5c3-3ef9-4658-8cd2-7251241b79c4"
+      }
+    },
+    "owner": "sotezels-team"
   }
 }
