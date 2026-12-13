@@ -1,0 +1,6 @@
+{
+  "CFBundleDisplayName": "Wardrobe",
+  "NSCameraUsageDescription": "Used to photograph the clothes you want to add to your wardrobe.",
+  "NSPhotoLibraryUsageDescription": "Used to let you pick photos of clothes to add to your wardrobe.",
+  "NSFaceIDUsageDescription": "Used to lock and unlock Wardrobe with Face ID."
+}

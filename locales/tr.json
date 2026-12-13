@@ -1,0 +1,6 @@
+{
+  "CFBundleDisplayName": "Gardırop",
+  "NSCameraUsageDescription": "Gardırobuna eklemek istediğin kıyafetin fotoğrafını çekebilmen için kullanılır.",
+  "NSPhotoLibraryUsageDescription": "Gardırobuna kıyafet eklemek için fotoğraflarından seçim yapabilmen amacıyla kullanılır.",
+  "NSFaceIDUsageDescription": "Gardırop'u Face ID ile kilitleyip açabilmen için kullanılır."
+}
