@@ -1,4 +1,4 @@
-import PostHog from 'posthog-react-native';
+import PostHog, { type PostHogCustomAppProperties } from 'posthog-react-native';
 
 import { POSTHOG_HOST, POSTHOG_PROJECT_KEY } from '@/constants/config';
 
@@ -6,19 +6,18 @@ import { POSTHOG_HOST, POSTHOG_PROJECT_KEY } from '@/constants/config';
 // İlke: yalnızca izleme planındaki tanımlı olaylar gönderilir; otomatik dokunma kaydı,
 // ekran kaydı (session replay), e-posta, fotoğraf veya serbest metin gönderilmez.
 // Kullanıcı yalnızca Supabase'deki anonim kimliğiyle tanınır.
+const ENVIRONMENT = __DEV__ ? 'development' : 'production';
+
 export const posthog = new PostHog(POSTHOG_PROJECT_KEY, {
   host: POSTHOG_HOST,
   personProfiles: 'identified_only',
   captureAppLifecycleEvents: true,
   enableSessionReplay: false,
+  // Ortam bilgisi, PostHog'un her olaya eklediği uygulama bilgilerine (sürüm, cihaz
+  // modeli gibi) eklenir. Böylece otomatik olaylar dahil her olayda bulunur.
+  customAppProperties: (properties) =>
+    ({ ...properties, environment: ENVIRONMENT }) as PostHogCustomAppProperties,
 });
-
-const ENVIRONMENT = __DEV__ ? 'development' : 'production';
-
-// PostHog kayıtlı ayarlarını telefondan okumayı bitirince ortamı tüm olaylara ekle
-// (uygulama açılış/kapanış olayları dahil). Erken gönderilen olaylar için track() ve
-// trackScreen() değeri ayrıca ekler.
-posthog.ready().then(() => posthog.register({ environment: ENVIRONMENT }));
 
 // İzleme planı: olay adı → gönderilen özellikler. Yeni olaylar önce tasarım dokümanındaki
 // tabloya, sonra buraya eklenir.
