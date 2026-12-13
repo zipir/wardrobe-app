@@ -28,6 +28,10 @@ type Events = {
   signed_out: Record<string, never>;
   password_reset_completed: Record<string, never>;
   app_lock_toggled: { enabled: boolean };
+  item_added: { source: 'camera' | 'gallery'; tag_source: 'device' | 'ai'; color_changed: boolean };
+  item_tags_edited: { fields: string[] };
+  item_archived: Record<string, never>;
+  item_add_started: { source: 'camera' | 'gallery'; count: number };
 };
 
 export function track<E extends keyof Events>(
