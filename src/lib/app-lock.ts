@@ -1,6 +1,8 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 
+import i18n from '@/i18n';
+
 // Face ID uygulama kilidi. Giriş yöntemi değildir; mevcut oturumun önüne konan bir kilittir.
 const LOCK_KEY = 'app-lock-enabled';
 
@@ -25,11 +27,11 @@ export async function canUseBiometrics() {
   return hasHardware && isEnrolled;
 }
 
-export async function authenticate(promptMessage = 'Gardırop kilidini aç') {
+export async function authenticate(promptMessage: string = i18n.t('lock.prompt')) {
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage,
-    cancelLabel: 'Vazgeç',
-    fallbackLabel: 'Telefon şifresini kullan',
+    cancelLabel: i18n.t('common.cancel'),
+    fallbackLabel: i18n.t('lock.usePasscode'),
   });
   return result.success;
 }

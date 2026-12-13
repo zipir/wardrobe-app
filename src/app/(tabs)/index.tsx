@@ -1,12 +1,9 @@
+import { useTranslation } from 'react-i18next';
+
 import { PlaceholderScreen } from '@/components/placeholder-screen';
 
 // Bugün: etkinlik seçimi ve 3 kombin önerisi (M3'te doldurulacak).
 export default function TodayScreen() {
-  return (
-    <PlaceholderScreen
-      title="Bugün ne giysem?"
-      description="Etkinliğini seç, havaya ve gardırobuna göre 3 kombin önerisi al."
-      milestone="M3 · Öneri"
-    />
-  );
+  const { t } = useTranslation();
+  return <PlaceholderScreen title={t('today.title')} description={t('today.description')} milestone={t('today.milestone')} />;
 }

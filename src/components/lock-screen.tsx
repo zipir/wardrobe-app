@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -10,6 +11,7 @@ import { useAuth } from '@/providers/auth-provider';
 // Face ID kilidi açıkken uygulamanın üstünü tamamen kapatan ekran.
 export function LockScreen() {
   const { unlock } = useAuth();
+  const { t } = useTranslation();
 
   // Ekran açılınca Face ID'yi kendiliğinden iste.
   useEffect(() => {
@@ -20,11 +22,11 @@ export function LockScreen() {
   return (
     <ThemedView style={styles.overlay}>
       <View style={styles.content}>
-        <ThemedText type="subtitle">Gardırop kilitli</ThemedText>
+        <ThemedText type="subtitle">{t('lock.title')}</ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.centered}>
-          Devam etmek için Face ID ile kilidi aç.
+          {t('lock.subtitle')}
         </ThemedText>
-        <Button title="Kilidi aç" onPress={unlock} />
+        <Button title={t('lock.unlock')} onPress={unlock} />
       </View>
     </ThemedView>
   );

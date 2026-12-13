@@ -9,6 +9,8 @@ import { cutoutAsync, type CutoutResult } from '@modules/subject-cutout';
 
 export type DraftSource = 'camera' | 'gallery';
 
+export type DraftError = 'noSubject' | 'invalidImage' | 'failed' | 'saveFailed';
+
 export type DraftForm = {
   categoryId: string | null;
   primaryColor: ColorId | null;
@@ -28,7 +30,8 @@ export type Draft = {
   source: DraftSource;
   sourceUri: string;
   status: 'waiting' | 'processing' | 'ready' | 'failed' | 'saving' | 'saved';
-  error?: string;
+  /** Hata çeviri anahtarı olarak tutulur; dil değişirse mesaj da değişir. */
+  error?: DraftError;
   cutout?: CutoutResult;
   form: DraftForm;
 };
@@ -106,7 +109,7 @@ async function processQueue() {
           form: { ...d.form, primaryColor: primary, secondaryColor: secondary, suggestedColor: primary },
         }));
       } catch (error) {
-        updateDraft(key, { status: 'failed', error: cutoutErrorMessage(error) });
+        updateDraft(key, { status: 'failed', error: cutoutError(error) });
       }
       next = drafts.find((d) => d.status === 'waiting');
     }
@@ -128,13 +131,11 @@ function suggestColors(cutout: CutoutResult): [ColorId | null, ColorId | null] {
   return [primary, null];
 }
 
-function cutoutErrorMessage(error: unknown) {
+function cutoutError(error: unknown): DraftError {
   const code = (error as { code?: string } | null)?.code;
-  if (code === 'ERR_NO_SUBJECT') {
-    return 'Fotoğrafta kıyafet ayırt edilemedi. Kıyafeti sade bir zeminde, tek başına çekmeyi dene.';
-  }
-  if (code === 'ERR_INVALID_IMAGE') return 'Fotoğraf açılamadı.';
-  return 'Fotoğraf işlenemedi. Tekrar dene.';
+  if (code === 'ERR_NO_SUBJECT') return 'noSubject';
+  if (code === 'ERR_INVALID_IMAGE') return 'invalidImage';
+  return 'failed';
 }
 
 export function useDrafts() {

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,6 +27,7 @@ import { useAuth } from '@/providers/auth-provider';
 
 // Seçilen fotoğrafların gözden geçirildiği ve tek seferde kaydedildiği ekran.
 export default function AddItemsScreen() {
+  const { t } = useTranslation();
   const drafts = useDrafts();
   const { data: categories = [] } = useCategories();
   const { session } = useAuth();
@@ -45,9 +47,9 @@ export default function AddItemsScreen() {
 
   const cancel = () => {
     if (drafts.length === 0) return close();
-    Alert.alert('Vazgeç', 'Seçtiğin fotoğraflar kaydedilmeyecek.', [
-      { text: 'Devam et', style: 'cancel' },
-      { text: 'Vazgeç', style: 'destructive', onPress: close },
+    Alert.alert(t('addItems.cancelTitle'), t('addItems.cancelBody'), [
+      { text: t('common.continue'), style: 'cancel' },
+      { text: t('addItems.cancelTitle'), style: 'destructive', onPress: close },
     ]);
   };
 
@@ -80,7 +82,7 @@ export default function AddItemsScreen() {
         });
       } catch {
         failed += 1;
-        updateDraft(draft.key, { status: 'ready', error: 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.' });
+        updateDraft(draft.key, { status: 'ready', error: 'saveFailed' });
       }
     }
     await queryClient.invalidateQueries({ queryKey: queryKeys.items });
@@ -90,27 +92,26 @@ export default function AddItemsScreen() {
 
   const saveLabel =
     pending > 0
-      ? `Fotoğraflar hazırlanıyor (${pending})`
+      ? t('addItems.preparing', { count: pending })
       : incomplete > 0
-        ? `${incomplete} parçanın kategorisini seç`
-        : `${ready.length} parçayı kaydet`;
+        ? t('addItems.chooseCategories', { count: incomplete })
+        : t('addItems.saveItems', { count: ready.length });
 
   return (
     <ThemedView style={styles.flex}>
       <Stack.Screen
         options={{
           headerShown: true,
-          title: 'Gözden geçir',
+          title: t('addItems.reviewTitle'),
           headerTintColor: theme.tint,
           headerStyle: { backgroundColor: theme.background },
           headerTitleStyle: { color: theme.text },
-          headerLeft: () => <Button title="Vazgeç" variant="text" onPress={cancel} disabled={saving} />,
+          headerLeft: () => <Button title={t('common.cancel')} variant="text" onPress={cancel} disabled={saving} />,
         }}
       />
       <ScrollView contentContainerStyle={styles.list}>
         <ThemedText themeColor="textSecondary">
-          Arka planı temizlenen kıyafetlerin kategorisini seç, renkleri kontrol et. Orijinal fotoğrafların
-          telefonundan çıkmaz.
+          {t('addItems.reviewIntro')}
         </ThemedText>
         {drafts.map((draft, index) => (
           <DraftCard key={draft.key} draft={draft} index={index} categories={categories} />
@@ -124,6 +125,7 @@ export default function AddItemsScreen() {
 }
 
 function DraftCard({ draft, index, categories }: { draft: Draft; index: number; categories: Category[] }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const [showDetails, setShowDetails] = useState(false);
   const busy = draft.status === 'waiting' || draft.status === 'processing';
@@ -149,33 +151,33 @@ function DraftCard({ draft, index, categories }: { draft: Draft; index: number; 
           )}
         </View>
         <View style={styles.cardInfo}>
-          <ThemedText type="smallBold">Parça {index + 1}</ThemedText>
+          <ThemedText type="smallBold">{t('addItems.itemNumber', { number: index + 1 })}</ThemedText>
           {busy ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {draft.status === 'processing' ? 'Arka plan temizleniyor…' : 'Sırada'}
+              {draft.status === 'processing' ? t('addItems.processing') : t('addItems.waiting')}
             </ThemedText>
           ) : null}
           {draft.status === 'saving' ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Kaydediliyor…
+              {t('addItems.saving')}
             </ThemedText>
           ) : null}
           {draft.status === 'saved' ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Kaydedildi
+              {t('addItems.saved')}
             </ThemedText>
           ) : null}
           {draft.error ? (
             <ThemedText type="small" themeColor="danger">
-              {draft.error}
+              {draft.error === 'saveFailed' ? t('common.saveFailed') : t(`addItems.errors.${draft.error}`)}
             </ThemedText>
           ) : null}
           <View style={styles.cardActions}>
             {draft.status === 'failed' ? (
-              <Button title="Tekrar dene" variant="text" onPress={() => retryDraft(draft.key)} />
+              <Button title={t('common.retry')} variant="text" onPress={() => retryDraft(draft.key)} />
             ) : null}
             {draft.status !== 'saving' && draft.status !== 'saved' ? (
-              <Button title="Çıkar" variant="text" onPress={() => removeDraft(draft.key)} />
+              <Button title={t('addItems.remove')} variant="text" onPress={() => removeDraft(draft.key)} />
             ) : null}
           </View>
         </View>
@@ -197,7 +199,7 @@ function DraftCard({ draft, index, categories }: { draft: Draft; index: number; 
             }
           />
           <Button
-            title={showDetails ? 'Ayrıntıları gizle' : 'Desen, resmiyet ve kalınlık'}
+            title={showDetails ? t('addItems.hideDetails') : t('addItems.showDetails')}
             variant="text"
             onPress={() => setShowDetails((v) => !v)}
           />

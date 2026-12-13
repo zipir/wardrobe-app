@@ -12,6 +12,8 @@ import { supabase } from '@/lib/supabase';
 export type Category = {
   id: string;
   user_id: string | null;
+  /** Sistem kategorilerinin dilden bağımsız kimliği; kullanıcı kategorilerinde null. */
+  slug: string | null;
   name: string;
   base_type: BaseType;
   default_formality: number;
@@ -55,7 +57,7 @@ export const queryKeys = {
 async function fetchCategories() {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, user_id, name, base_type, default_formality, default_warmth, sort_order')
+    .select('id, user_id, slug, name, base_type, default_formality, default_warmth, sort_order')
     .order('sort_order')
     .order('name');
   if (error) throw error;

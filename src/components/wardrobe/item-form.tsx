@@ -1,19 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/wardrobe/chip';
 import { Spacing } from '@/constants/theme';
-import {
-  BASE_TYPE_LABELS,
-  BASE_TYPE_ORDER,
-  COLORS,
-  type ColorId,
-  FORMALITY_LABELS,
-  PATTERNS,
-  type PatternId,
-  WARMTH_LABELS,
-} from '@/constants/wardrobe';
+import { BASE_TYPE_ORDER, COLORS, type ColorId, LEVELS, PATTERNS, type PatternId } from '@/constants/wardrobe';
+import { categoryLabel } from '@/i18n/labels';
 import type { Category } from '@/lib/wardrobe-api';
 
 // Kıyafet etiketleme formu: ekleme gözden geçirme ekranında ve parça ayrıntısında kullanılır.
@@ -37,6 +30,7 @@ type Props = {
 };
 
 export function ItemForm({ values, categories, onChange, onCategoryChange, showDetails }: Props) {
+  const { t } = useTranslation();
   // Kategori seçilince liste kapanır ve yalnızca seçim gösterilir; uzun ekranları kısaltır.
   const [categoryOpen, setCategoryOpen] = useState(values.categoryId === null);
   const selectedCategory = categories.find((c) => c.id === values.categoryId);
@@ -49,11 +43,11 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
 
   return (
     <View style={styles.form}>
-      <Section title="Kategori">
+      <Section title={t('itemForm.category')}>
         {!categoryOpen && selectedCategory ? (
           <View style={styles.wrap}>
-            <Chip label={selectedCategory.name} selected onPress={() => setCategoryOpen(true)} />
-            <Chip label="Değiştir" selected={false} onPress={() => setCategoryOpen(true)} />
+            <Chip label={categoryLabel(t, selectedCategory)} selected onPress={() => setCategoryOpen(true)} />
+            <Chip label={t('itemForm.change')} selected={false} onPress={() => setCategoryOpen(true)} />
           </View>
         ) : null}
         {(categoryOpen || !selectedCategory) && BASE_TYPE_ORDER.map((baseType) => {
@@ -62,13 +56,13 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
           return (
             <View key={baseType} style={styles.group}>
               <ThemedText type="small" themeColor="textSecondary">
-                {BASE_TYPE_LABELS[baseType]}
+                {t(`baseTypes.${baseType}`)}
               </ThemedText>
               <View style={styles.wrap}>
                 {group.map((category) => (
                   <Chip
                     key={category.id}
-                    label={category.name}
+                    label={categoryLabel(t, category)}
                     selected={values.categoryId === category.id}
                     onPress={() => selectCategory(category)}
                   />
@@ -79,13 +73,13 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
         })}
       </Section>
 
-      <Section title="Ana renk">
+      <Section title={t('itemForm.primaryColor')}>
         <ColorChips selected={values.primaryColor} onSelect={(id) => onChange({ primaryColor: id })} />
       </Section>
 
-      <Section title="İkinci renk">
+      <Section title={t('itemForm.secondaryColor')}>
         <View style={styles.wrap}>
-          <Chip label="Yok" selected={values.secondaryColor === null} onPress={() => onChange({ secondaryColor: null })} />
+          <Chip label={t('itemForm.none')} selected={values.secondaryColor === null} onPress={() => onChange({ secondaryColor: null })} />
         </View>
         <ColorChips
           selected={values.secondaryColor}
@@ -96,12 +90,12 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
 
       {showDetails ? (
         <>
-          <Section title="Desen">
+          <Section title={t('itemForm.pattern')}>
             <View style={styles.wrap}>
               {PATTERNS.map((pattern) => (
                 <Chip
                   key={pattern.id}
-                  label={pattern.label}
+                  label={t(`patterns.${pattern.id}`)}
                   selected={values.pattern === pattern.id}
                   onPress={() => onChange({ pattern: pattern.id })}
                 />
@@ -109,12 +103,12 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
             </View>
           </Section>
 
-          <Section title="Resmiyet">
-            <LevelChips labels={FORMALITY_LABELS} value={values.formality} onSelect={(v) => onChange({ formality: v })} />
+          <Section title={t('itemForm.formality')}>
+            <LevelChips kind="formality" value={values.formality} onSelect={(v) => onChange({ formality: v })} />
           </Section>
 
-          <Section title="Kalınlık">
-            <LevelChips labels={WARMTH_LABELS} value={values.warmth} onSelect={(v) => onChange({ warmth: v })} />
+          <Section title={t('itemForm.warmth')}>
+            <LevelChips kind="warmth" value={values.warmth} onSelect={(v) => onChange({ warmth: v })} />
           </Section>
         </>
       ) : null}
@@ -140,12 +134,13 @@ function ColorChips({
   exclude?: ColorId | null;
   onSelect: (id: ColorId) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.wrap}>
       {COLORS.filter((c) => c.id !== exclude).map((color) => (
         <Chip
           key={color.id}
-          label={color.label}
+          label={t(`colors.${color.id}`)}
           selected={selected === color.id}
           onPress={() => onSelect(color.id)}
           leading={<View style={[styles.swatch, { backgroundColor: color.hex }]} />}
@@ -156,18 +151,19 @@ function ColorChips({
 }
 
 function LevelChips({
-  labels,
+  kind,
   value,
   onSelect,
 }: {
-  labels: readonly string[];
+  kind: 'formality' | 'warmth';
   value: number;
   onSelect: (value: number) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.wrap}>
-      {labels.map((label, index) => (
-        <Chip key={label} label={label} selected={value === index + 1} onPress={() => onSelect(index + 1)} />
+      {LEVELS.map((level) => (
+        <Chip key={level} label={t(`${kind}.${level}`)} selected={value === level} onPress={() => onSelect(level)} />
       ))}
     </View>
   );

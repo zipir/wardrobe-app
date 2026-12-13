@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
@@ -9,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { normalizeEmail, validateEmail } from '@/lib/validation';
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -28,11 +30,11 @@ export default function ForgotPasswordScreen() {
 
   return (
     <FormScreen
-      title="Şifremi unuttum"
-      subtitle="E-posta adresini yaz; şifreni yenilemen için bir kod gönderelim."
+      title={t('auth.forgot.title')}
+      subtitle={t('auth.forgot.subtitle')}
       error={error}>
       <TextField
-        label="E-posta"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -42,7 +44,7 @@ export default function ForgotPasswordScreen() {
         returnKeyType="go"
         onSubmitEditing={sendCode}
       />
-      <Button title="Kod gönder" onPress={sendCode} loading={loading} />
+      <Button title={t('auth.forgot.submit')} onPress={sendCode} loading={loading} />
     </FormScreen>
   );
 }

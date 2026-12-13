@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
@@ -12,6 +13,7 @@ import { useAuth } from '@/providers/auth-provider';
 
 // Şifre sıfırlama kodu doğrulandıktan sonra yeni şifre belirlenir.
 export default function ResetPasswordScreen() {
+  const { t } = useTranslation();
   const { setRecovering } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -38,9 +40,9 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <FormScreen title="Yeni şifre" subtitle="Hesabın için yeni bir şifre belirle." error={error}>
+    <FormScreen title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} error={error}>
       <TextField
-        label={`Yeni şifre (en az ${MIN_PASSWORD_LENGTH} karakter)`}
+        label={t('auth.newPasswordWithMin', { min: MIN_PASSWORD_LENGTH })}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -48,7 +50,7 @@ export default function ResetPasswordScreen() {
         textContentType="newPassword"
       />
       <TextField
-        label="Yeni şifre tekrar"
+        label={t('auth.newPasswordRepeat')}
         value={confirm}
         onChangeText={setConfirm}
         secureTextEntry
@@ -57,8 +59,8 @@ export default function ResetPasswordScreen() {
         returnKeyType="go"
         onSubmitEditing={save}
       />
-      <Button title="Şifreyi kaydet" onPress={save} loading={loading} />
-      <Button title="Vazgeç" variant="text" onPress={cancel} />
+      <Button title={t('auth.reset.submit')} onPress={save} loading={loading} />
+      <Button title={t('common.cancel')} variant="text" onPress={cancel} />
     </FormScreen>
   );
 }

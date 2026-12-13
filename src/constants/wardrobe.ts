@@ -1,56 +1,48 @@
 // Gardırop kontrollü sözlüğü. Değerler veritabanındaki kontrollerle birebir aynıdır
-// (supabase/migrations/20261213000000_wardrobe.sql). Bir değer eklenirse iki yer birlikte
-// güncellenir.
+// (supabase/migrations/20261213000000_wardrobe.sql); bir değer eklenirse iki yer birlikte
+// güncellenir. Ekranda görünen adlar çeviri dosyalarındadır (colors.*, patterns.*,
+// baseTypes.*, categories.*).
 
 export type BaseType = 'top' | 'bottom' | 'dress' | 'outerwear' | 'shoes' | 'accessory';
-
-export const BASE_TYPE_LABELS: Record<BaseType, string> = {
-  top: 'Üst',
-  bottom: 'Alt',
-  dress: 'Elbise ve tulum',
-  outerwear: 'Dış giyim',
-  shoes: 'Ayakkabı',
-  accessory: 'Aksesuar',
-};
 
 export const BASE_TYPE_ORDER: BaseType[] = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory'];
 
 // Renkler: kural motoru "nötr" renkleri her renkle uyumlu sayacak.
 export const COLORS = [
-  { id: 'black', label: 'Siyah', hex: '#1A1A1A', neutral: true },
-  { id: 'white', label: 'Beyaz', hex: '#F7F7F5', neutral: true },
-  { id: 'cream', label: 'Krem', hex: '#EFE6D2', neutral: true },
-  { id: 'gray', label: 'Gri', hex: '#8C8C8C', neutral: true },
-  { id: 'navy', label: 'Lacivert', hex: '#1F2A44', neutral: true },
-  { id: 'beige', label: 'Bej', hex: '#D6C2A0', neutral: true },
-  { id: 'brown', label: 'Kahverengi', hex: '#6B4428', neutral: false },
-  { id: 'blue', label: 'Mavi', hex: '#2F6FD0', neutral: false },
-  { id: 'light_blue', label: 'Açık mavi', hex: '#9EC4E8', neutral: false },
-  { id: 'green', label: 'Yeşil', hex: '#3A8A4E', neutral: false },
-  { id: 'olive', label: 'Haki', hex: '#6F7046', neutral: false },
-  { id: 'red', label: 'Kırmızı', hex: '#C62828', neutral: false },
-  { id: 'burgundy', label: 'Bordo', hex: '#6B1D2C', neutral: false },
-  { id: 'pink', label: 'Pembe', hex: '#F0A5C0', neutral: false },
-  { id: 'purple', label: 'Mor', hex: '#6B3F98', neutral: false },
-  { id: 'yellow', label: 'Sarı', hex: '#F1C84B', neutral: false },
-  { id: 'orange', label: 'Turuncu', hex: '#E5823A', neutral: false },
+  { id: 'black', hex: '#1A1A1A', neutral: true },
+  { id: 'white', hex: '#F7F7F5', neutral: true },
+  { id: 'cream', hex: '#EFE6D2', neutral: true },
+  { id: 'gray', hex: '#8C8C8C', neutral: true },
+  { id: 'navy', hex: '#1F2A44', neutral: true },
+  { id: 'beige', hex: '#D6C2A0', neutral: true },
+  { id: 'brown', hex: '#6B4428', neutral: false },
+  { id: 'blue', hex: '#2F6FD0', neutral: false },
+  { id: 'light_blue', hex: '#9EC4E8', neutral: false },
+  { id: 'green', hex: '#3A8A4E', neutral: false },
+  { id: 'olive', hex: '#6F7046', neutral: false },
+  { id: 'red', hex: '#C62828', neutral: false },
+  { id: 'burgundy', hex: '#6B1D2C', neutral: false },
+  { id: 'pink', hex: '#F0A5C0', neutral: false },
+  { id: 'purple', hex: '#6B3F98', neutral: false },
+  { id: 'yellow', hex: '#F1C84B', neutral: false },
+  { id: 'orange', hex: '#E5823A', neutral: false },
 ] as const;
 
 export type ColorId = (typeof COLORS)[number]['id'];
 
 export const PATTERNS = [
-  { id: 'solid', label: 'Düz' },
-  { id: 'striped', label: 'Çizgili' },
-  { id: 'checked', label: 'Kareli' },
-  { id: 'floral', label: 'Çiçekli' },
-  { id: 'dotted', label: 'Puantiyeli' },
-  { id: 'printed', label: 'Desenli / Baskılı' },
+  { id: 'solid' },
+  { id: 'striped' },
+  { id: 'checked' },
+  { id: 'floral' },
+  { id: 'dotted' },
+  { id: 'printed' },
 ] as const;
 
 export type PatternId = (typeof PATTERNS)[number]['id'];
 
-export const FORMALITY_LABELS = ['Çok rahat', 'Rahat', 'Günlük şık', 'Şık', 'Çok resmi'] as const;
-export const WARMTH_LABELS = ['Çok hafif', 'Hafif', 'Orta', 'Kalın', 'Çok kalın'] as const;
+// Resmiyet ve kalınlık 1–5 arası seviyelerdir; etiketleri çeviri dosyalarındadır.
+export const LEVELS = [1, 2, 3, 4, 5] as const;
 
 // Depo
 export const WARDROBE_BUCKET = 'wardrobe';

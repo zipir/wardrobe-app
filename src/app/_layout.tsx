@@ -5,6 +5,9 @@ import { useEffect } from 'react';
 import { PostHogProvider } from 'posthog-react-native';
 import { useColorScheme } from 'react-native';
 
+// Çeviriler ekranlar çizilmeden önce hazır olsun diye ilk olarak yüklenir.
+import '@/i18n';
+
 import { LockScreen } from '@/components/lock-screen';
 import { posthog, trackScreen } from '@/lib/analytics';
 import { queryClient } from '@/lib/query-client';

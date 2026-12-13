@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +17,7 @@ import { archiveItem, type Item, queryKeys, updateItem, useCategories, useImageU
 
 // Parça ayrıntısı: etiketleri düzenleme ve gardıroptan kaldırma (arşiv).
 export default function ItemScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: items } = useItems();
   const item = items?.find((i) => i.id === id);
@@ -26,8 +28,8 @@ export default function ItemScreen() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: 'Parça',
-          headerBackTitle: 'Gardırop',
+          title: t('item.title'),
+          headerBackTitle: t('tabs.wardrobe'),
           headerTintColor: theme.tint,
           headerStyle: { backgroundColor: theme.background },
           headerTitleStyle: { color: theme.text },
@@ -39,7 +41,7 @@ export default function ItemScreen() {
         <ItemEditor key={JSON.stringify(toValues(item))} item={item} />
       ) : (
         <View style={styles.center}>
-          <ThemedText themeColor="textSecondary">Parça bulunamadı.</ThemedText>
+          <ThemedText themeColor="textSecondary">{t('item.notFound')}</ThemedText>
         </View>
       )}
     </ThemedView>
@@ -58,6 +60,7 @@ function toValues(item: Item): ItemFormValues {
 }
 
 function ItemEditor({ item }: { item: Item }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
   const urls = useImageUrls([item.image_path]);
@@ -85,17 +88,17 @@ function ItemEditor({ item }: { item: Item }) {
       track('item_tags_edited', { fields: changedFields });
       await queryClient.invalidateQueries({ queryKey: queryKeys.items });
     } catch {
-      setError('Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
+      setError(t('common.saveFailed'));
     } finally {
       setSaving(false);
     }
   };
 
   const archive = () => {
-    Alert.alert('Gardıroptan kaldır', 'Bu parça artık önerilerde kullanılmayacak.', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t('item.archive'), t('item.archiveConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Kaldır',
+        text: t('item.archiveAction'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -104,7 +107,7 @@ function ItemEditor({ item }: { item: Item }) {
             await queryClient.invalidateQueries({ queryKey: queryKeys.items });
             router.back();
           } catch {
-            setError('Kaldırılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+            setError(t('item.archiveFailed'));
           }
         },
       },
@@ -122,11 +125,11 @@ function ItemEditor({ item }: { item: Item }) {
           showDetails
           onChange={(change) => setValues((v) => ({ ...v, ...change }))}
         />
-        <Button title="Gardıroptan kaldır" variant="text" onPress={archive} />
+        <Button title={t('item.archive')} variant="text" onPress={archive} />
       </ScrollView>
       {changed ? (
         <SafeAreaView edges={['bottom']} style={styles.footer}>
-          <Button title="Değişiklikleri kaydet" onPress={save} loading={saving} />
+          <Button title={t('item.saveChanges')} onPress={save} loading={saving} />
         </SafeAreaView>
       ) : null}
     </>

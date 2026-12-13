@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
@@ -20,6 +21,7 @@ export default function VerifyScreen() {
   const email = params.email ?? '';
   const type: VerifyType = params.type === 'recovery' ? 'recovery' : 'signup';
   const { setRecovering } = useAuth();
+  const { t } = useTranslation();
 
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function VerifyScreen() {
 
   const verify = async () => {
     const token = code.replace(/\s/g, '');
-    if (!/^\d{6,8}$/.test(token)) return setError('E-postadaki kodu eksiksiz gir.');
+    if (!/^\d{6,8}$/.test(token)) return setError(t('auth.verify.incomplete'));
 
     setError(null);
     setLoading(true);
@@ -57,16 +59,16 @@ export default function VerifyScreen() {
         : await supabase.auth.resetPasswordForEmail(email);
     setResending(false);
     if (resendError) setError(authErrorMessage(resendError));
-    else setInfo('Yeni kod gönderildi.');
+    else setInfo(t('auth.verify.resent'));
   };
 
   return (
     <FormScreen
-      title="Kodu gir"
-      subtitle={`${email} adresine bir kod gönderdik. E-posta gelmediyse gereksiz (spam) klasörüne de bak.${info ? `\n\n${info}` : ''}`}
+      title={t('auth.verify.title')}
+      subtitle={`${t('auth.verify.subtitle', { email })}${info ? `\n\n${info}` : ''}`}
       error={error}>
       <TextField
-        label="Doğrulama kodu"
+        label={t('auth.verify.code')}
         value={code}
         onChangeText={setCode}
         keyboardType="number-pad"
@@ -76,8 +78,8 @@ export default function VerifyScreen() {
         returnKeyType="go"
         onSubmitEditing={verify}
       />
-      <Button title="Doğrula" onPress={verify} loading={loading} />
-      <Button title="Kodu tekrar gönder" variant="text" onPress={resend} loading={resending} />
+      <Button title={t('auth.verify.submit')} onPress={verify} loading={loading} />
+      <Button title={t('auth.verify.resend')} variant="text" onPress={resend} loading={resending} />
     </FormScreen>
   );
 }

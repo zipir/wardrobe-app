@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
@@ -13,6 +14,7 @@ import { normalizeEmail, validateEmail } from '@/lib/validation';
 
 // Giriş ekranı. Başarılı girişte oturum değişir ve uygulama sekmelere kendiliğinden geçer.
 export default function SignInScreen() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function SignInScreen() {
   const signIn = async () => {
     const emailError = validateEmail(email);
     if (emailError) return setError(emailError);
-    if (!password) return setError('Şifreni gir.');
+    if (!password) return setError(t('auth.signIn.passwordRequired'));
 
     setError(null);
     setLoading(true);
@@ -50,9 +52,9 @@ export default function SignInScreen() {
   };
 
   return (
-    <FormScreen title="Gardırop" subtitle="Hesabına giriş yap." error={error}>
+    <FormScreen title={t('common.appName')} subtitle={t('auth.signIn.subtitle')} error={error}>
       <TextField
-        label="E-posta"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -62,7 +64,7 @@ export default function SignInScreen() {
         returnKeyType="next"
       />
       <TextField
-        label="Şifre"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -71,10 +73,10 @@ export default function SignInScreen() {
         returnKeyType="go"
         onSubmitEditing={signIn}
       />
-      <Checkbox label="Beni hatırla" checked={remember} onChange={setRemember} />
-      <Button title="Giriş yap" onPress={signIn} loading={loading} />
-      <Button title="Şifremi unuttum" variant="text" onPress={() => router.push('/forgot-password')} />
-      <Button title="Hesap oluştur" variant="secondary" onPress={() => router.push('/sign-up')} />
+      <Checkbox label={t('auth.signIn.rememberMe')} checked={remember} onChange={setRemember} />
+      <Button title={t('auth.signIn.submit')} onPress={signIn} loading={loading} />
+      <Button title={t('auth.signIn.forgotPassword')} variant="text" onPress={() => router.push('/forgot-password')} />
+      <Button title={t('auth.signIn.createAccount')} variant="secondary" onPress={() => router.push('/sign-up')} />
     </FormScreen>
   );
 }

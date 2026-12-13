@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ActionSheetIOS, Alert, Linking } from 'react-native';
 
 import { MAX_BATCH_SIZE } from '@/constants/wardrobe';
+import i18n from '@/i18n';
 import { addDrafts, type DraftSource } from '@/features/add-items/drafts';
 import { track } from '@/lib/analytics';
 import { isCutoutAvailable } from '@modules/subject-cutout';
@@ -10,18 +11,19 @@ import { isCutoutAvailable } from '@modules/subject-cutout';
 // "Ekle" düğmesi: kamera veya galeri seçimi, ardından gözden geçirme ekranı.
 export function startAddItems() {
   if (!isCutoutAvailable) {
-    Alert.alert(
-      'Geliştirme sürümü gerekli',
-      'Arka plan temizleme Expo Go içinde çalışmaz. Uygulamanın geliştirme sürümünde veya TestFlight sürümünde deneyebilirsin.',
-    );
+    Alert.alert(i18n.t('addItems.devBuildTitle'), i18n.t('addItems.devBuildBody'));
     return;
   }
 
   ActionSheetIOS.showActionSheetWithOptions(
     {
-      title: 'Kıyafet ekle',
-      message: 'En iyi sonuç için kıyafeti sade bir zeminde, tek başına ve tamamı görünecek şekilde çek.',
-      options: ['Fotoğraf çek', `Galeriden seç (en fazla ${MAX_BATCH_SIZE})`, 'Vazgeç'],
+      title: i18n.t('addItems.sheetTitle'),
+      message: i18n.t('addItems.sheetMessage'),
+      options: [
+        i18n.t('addItems.takePhoto'),
+        i18n.t('addItems.chooseFromLibrary', { max: MAX_BATCH_SIZE }),
+        i18n.t('common.cancel'),
+      ],
       cancelButtonIndex: 2,
     },
     (index) => {
@@ -37,9 +39,9 @@ async function pick(source: DraftSource) {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Kamera izni gerekli', 'Kıyafet fotoğrafı çekebilmek için Ayarlar’dan kamera izni ver.', [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Ayarları aç', onPress: () => Linking.openSettings() },
+      Alert.alert(i18n.t('addItems.cameraPermissionTitle'), i18n.t('addItems.cameraPermissionBody'), [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('addItems.openSettings'), onPress: () => Linking.openSettings() },
       ]);
       return;
     }

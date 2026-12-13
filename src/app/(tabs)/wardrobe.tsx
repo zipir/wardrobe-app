@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,7 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Chip } from '@/components/wardrobe/chip';
 import { ItemImage } from '@/components/wardrobe/item-image';
 import { BottomTabInset, Spacing } from '@/constants/theme';
-import { BASE_TYPE_LABELS, BASE_TYPE_ORDER, type BaseType } from '@/constants/wardrobe';
+import { BASE_TYPE_ORDER, type BaseType } from '@/constants/wardrobe';
 import { startAddItems } from '@/features/add-items/pick-photos';
 import { useCategories, useImageUrls, useItems } from '@/lib/wardrobe-api';
 
@@ -17,6 +18,7 @@ const COLUMNS = 3;
 
 // Gardırop: parçaların ızgara görünümü, temel tipe göre filtre ve ekleme.
 export default function WardrobeScreen() {
+  const { t } = useTranslation();
   const items = useItems();
   const { data: categories = [] } = useCategories();
   const [filter, setFilter] = useState<BaseType | 'all'>('all');
@@ -40,23 +42,23 @@ export default function WardrobeScreen() {
       <SafeAreaView style={styles.flex} edges={['top']}>
         <View style={styles.header}>
           <View>
-            <ThemedText type="subtitle">Gardırobum</ThemedText>
+            <ThemedText type="subtitle">{t('wardrobe.title')}</ThemedText>
             {all.length > 0 ? (
               <ThemedText type="small" themeColor="textSecondary">
-                {all.length} parça
+                {t('wardrobe.itemCount', { count: all.length })}
               </ThemedText>
             ) : null}
           </View>
-          {all.length > 0 ? <Button title="Ekle" onPress={startAddItems} /> : null}
+          {all.length > 0 ? <Button title={t('wardrobe.add')} onPress={startAddItems} /> : null}
         </View>
 
         {counts.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            <Chip label={`Tümü (${all.length})`} selected={filter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label={t('wardrobe.all', { count: all.length })} selected={filter === 'all'} onPress={() => setFilter('all')} />
             {counts.map(({ type, count }) => (
               <Chip
                 key={type}
-                label={`${BASE_TYPE_LABELS[type]} (${count})`}
+                label={`${t(`baseTypes.${type}`)} (${count})`}
                 selected={filter === type}
                 onPress={() => setFilter(type)}
               />
@@ -71,9 +73,9 @@ export default function WardrobeScreen() {
         ) : items.isError ? (
           <View style={styles.center}>
             <ThemedText themeColor="textSecondary" style={styles.centered}>
-              Gardırobun yüklenemedi. İnternet bağlantını kontrol et.
+              {t('wardrobe.loadFailed')}
             </ThemedText>
-            <Button title="Tekrar dene" variant="secondary" onPress={() => void items.refetch()} />
+            <Button title={t('common.retry')} variant="secondary" onPress={() => void items.refetch()} />
           </View>
         ) : all.length === 0 ? (
           <EmptyState />
@@ -88,7 +90,7 @@ export default function WardrobeScreen() {
             renderItem={({ item }) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Parçayı aç"
+                accessibilityLabel={t('wardrobe.openItem')}
                 style={styles.tile}
                 onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}>
                 <ItemImage path={item.image_path} url={urls.data?.[item.image_path]} style={styles.tileImage} />
@@ -102,19 +104,19 @@ export default function WardrobeScreen() {
 }
 
 function EmptyState() {
+  const { t } = useTranslation();
   return (
     <View style={styles.center}>
       <ThemedText type="subtitle" style={styles.centered}>
-        Gardırobunu oluştur
+        {t('wardrobe.empty.title')}
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.centered}>
-        Kıyafetlerini tek tek fotoğrafla ya da galerinden toplu seç. Arka plan telefonunda temizlenir, orijinal
-        fotoğrafların telefonundan çıkmaz.
+        {t('wardrobe.empty.body')}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        İpucu: Kıyafeti yatağa ya da sade bir zemine ser, tamamı görünecek şekilde yukarıdan çek.
+        {t('wardrobe.empty.tip')}
       </ThemedText>
-      <Button title="İlk kıyafetini ekle" onPress={startAddItems} />
+      <Button title={t('wardrobe.empty.cta')} onPress={startAddItems} />
     </View>
   );
 }

@@ -1,43 +1,54 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Chip } from '@/components/wardrobe/chip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
+import { getLanguagePreference, LANGUAGES, type LanguagePreference, setLanguagePreference } from '@/i18n';
 import { track } from '@/lib/analytics';
+import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
 import { Sentry } from '@/lib/monitoring';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
-// Profil: hesap bilgisi, Face ID kilidi ve çıkış. Şehir, stil anketi ve hesap silme M4'te eklenecek.
+// Profil: hesap bilgisi, Face ID kilidi, dil ve çıkış. Şehir, stil anketi ve hesap silme M4'te eklenecek.
 export default function ProfileScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { session } = useAuth();
   const [lockOn, setLockOn] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const [language, setLanguage] = useState<LanguagePreference>('system');
 
   useEffect(() => {
     isLockEnabled().then(setLockOn);
     canUseBiometrics().then(setBiometricsAvailable);
+    getLanguagePreference().then(setLanguage);
   }, []);
 
   const toggleLock = async (value: boolean) => {
     // Açarken bir kez Face ID istenir; böylece kullanıcı kendini kilitlemez.
-    if (value && !(await authenticate('Face ID kilidini aç'))) return;
+    if (value && !(await authenticate(t('lock.enablePrompt')))) return;
     await setLockEnabled(value);
     setLockOn(value);
     track('app_lock_toggled', { enabled: value });
   };
 
+  const chooseLanguage = async (preference: LanguagePreference) => {
+    setLanguage(preference);
+    await setLanguagePreference(preference);
+  };
+
   const signOut = () => {
-    Alert.alert('Çıkış yap', 'Hesabından çıkmak istediğine emin misin?', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t('profile.signOut'), t('profile.signOutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Çıkış yap',
+        text: t('profile.signOut'),
         style: 'destructive',
         onPress: () => {
           // Olay, kullanıcı kimliği silinmeden önce gönderilir.
@@ -52,22 +63,20 @@ export default function ProfileScreen() {
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['top']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <ThemedText type="subtitle">Profil</ThemedText>
+          <ThemedText type="subtitle">{t('profile.title')}</ThemedText>
 
           <ThemedView type="backgroundElement" style={styles.card}>
             <ThemedText type="small" themeColor="textSecondary">
-              E-posta
+              {t('profile.email')}
             </ThemedText>
             <ThemedText>{session?.user.email}</ThemedText>
           </ThemedView>
 
           <ThemedView type="backgroundElement" style={[styles.card, styles.row]}>
             <View style={styles.flex}>
-              <ThemedText>Face ID kilidi</ThemedText>
+              <ThemedText>{t('profile.faceId')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {biometricsAvailable
-                  ? 'Uygulamayı her açtığında Face ID iste.'
-                  : 'Bu cihazda Face ID ayarlı değil.'}
+                {biometricsAvailable ? t('profile.faceIdOn') : t('profile.faceIdUnavailable')}
               </ThemedText>
             </View>
             <Switch
@@ -78,16 +87,36 @@ export default function ProfileScreen() {
             />
           </ThemedView>
 
-          <Button title="Çıkış yap" variant="secondary" onPress={signOut} />
+          <ThemedView type="backgroundElement" style={styles.card}>
+            <ThemedText>{t('profile.language')}</ThemedText>
+            <View style={styles.chips}>
+              <Chip
+                label={t('profile.languageSystem')}
+                selected={language === 'system'}
+                onPress={() => chooseLanguage('system')}
+              />
+              {/* Dil adları her zaman kendi dilinde yazılır (Türkçe, English). */}
+              {LANGUAGES.map((option) => (
+                <Chip
+                  key={option.code}
+                  label={option.label}
+                  selected={language === option.code}
+                  onPress={() => chooseLanguage(option.code)}
+                />
+              ))}
+            </View>
+          </ThemedView>
+
+          <Button title={t('profile.signOut')} variant="secondary" onPress={signOut} />
 
           {__DEV__ ? (
             // Yalnızca geliştirme sırasında görünür; TestFlight ve App Store sürümünde yoktur.
             <Button
-              title="Sentry test hatası gönder"
+              title={t('profile.sentryTest')}
               variant="text"
               onPress={() => {
-                Sentry.captureException(new Error('Gardırop Sentry test hatası'));
-                Alert.alert('Gönderildi', 'Birkaç saniye içinde Sentry\'de Issues sayfasında görünmeli.');
+                Sentry.captureException(new Error('Wardrobe Sentry test error'));
+                Alert.alert(t('profile.sentrySentTitle'), t('profile.sentrySentBody'));
               }}
             />
           ) : null}
@@ -118,5 +147,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
   },
 });

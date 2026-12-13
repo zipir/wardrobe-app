@@ -1,17 +1,20 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { TextField } from '@/components/text-field';
 import { MIN_PASSWORD_LENGTH } from '@/constants/config';
 import { track } from '@/lib/analytics';
+import { currentLanguage } from '@/i18n';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 import { normalizeEmail, validateEmail, validateNewPassword } from '@/lib/validation';
 
 // Kayıt ekranı. Kayıttan sonra e-postaya gelen kodla adres doğrulanır.
 export default function SignUpScreen() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -24,7 +27,12 @@ export default function SignUpScreen() {
 
     setError(null);
     setLoading(true);
-    const { data, error: signUpError } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: normalizeEmail(email),
+      password,
+      // Dil, e-postaları ileride kullanıcının dilinde gönderebilmek için hesaba kaydedilir.
+      options: { data: { locale: currentLanguage() } },
+    });
     setLoading(false);
 
     if (signUpError) return setError(authErrorMessage(signUpError));
@@ -35,9 +43,9 @@ export default function SignUpScreen() {
   };
 
   return (
-    <FormScreen title="Hesap oluştur" subtitle="E-posta adresine bir doğrulama kodu göndereceğiz." error={error}>
+    <FormScreen title={t('auth.signUp.title')} subtitle={t('auth.signUp.subtitle')} error={error}>
       <TextField
-        label="E-posta"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -46,7 +54,7 @@ export default function SignUpScreen() {
         textContentType="emailAddress"
       />
       <TextField
-        label={`Şifre (en az ${MIN_PASSWORD_LENGTH} karakter)`}
+        label={t('auth.passwordWithMin', { min: MIN_PASSWORD_LENGTH })}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -54,7 +62,7 @@ export default function SignUpScreen() {
         textContentType="newPassword"
       />
       <TextField
-        label="Şifre tekrar"
+        label={t('auth.passwordRepeat')}
         value={confirm}
         onChangeText={setConfirm}
         secureTextEntry
@@ -63,7 +71,7 @@ export default function SignUpScreen() {
         returnKeyType="go"
         onSubmitEditing={signUp}
       />
-      <Button title="Kayıt ol" onPress={signUp} loading={loading} />
+      <Button title={t('auth.signUp.submit')} onPress={signUp} loading={loading} />
     </FormScreen>
   );
 }

@@ -23,16 +23,23 @@ $$;
 -- user_id boş olanlar herkese açık sistem kategorileridir; kullanıcı kendi
 -- kategorilerini ekleyebilir. Her kategori, öneri motorunun kullandığı sabit bir
 -- temel tipe bağlıdır.
+-- Çoklu dil: sistem kategorilerinin dilden bağımsız bir kimliği (slug) vardır; uygulama
+-- ekranda adı kullanıcının diline göre çeviri dosyasından gösterir (categories.<slug>).
+-- name alanı yalnızca yedek olarak tutulur. Kullanıcının kendi kategorilerinde slug
+-- boştur ve name, kullanıcının yazdığı haliyle gösterilir.
 -- ---------------------------------------------------------------------------
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users (id) on delete cascade,
+  slug text unique check (slug ~ '^[a-z_]+$'),
   name text not null check (char_length(name) between 1 and 40),
   base_type text not null check (base_type in ('top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory')),
   default_formality smallint not null check (default_formality between 1 and 5),
   default_warmth smallint not null check (default_warmth between 1 and 5),
   sort_order integer not null default 100,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Sistem kategorisinin slug'ı olmak zorunda, kullanıcı kategorisinin olamaz.
+  constraint categories_slug_only_for_system check ((user_id is null) = (slug is not null))
 );
 
 create index categories_user_id_idx on public.categories (user_id);
@@ -60,33 +67,33 @@ grant select, insert, update, delete on public.categories to authenticated;
 
 -- Sistem kategorileri. Resmiyet: 1 = çok rahat, 5 = çok resmi.
 -- Sıcaklık: 1 = çok hafif (yaz), 5 = çok sıcak tutar (kış).
-insert into public.categories (name, base_type, default_formality, default_warmth, sort_order) values
-  ('Tişört',          'top',       1, 2, 10),
-  ('Bluz',            'top',       3, 2, 11),
-  ('Gömlek',          'top',       3, 2, 12),
-  ('Kazak',           'top',       2, 4, 13),
-  ('Hırka',           'top',       2, 3, 14),
-  ('Sweatshirt',      'top',       1, 3, 15),
-  ('Pantolon',        'bottom',    3, 3, 20),
-  ('Kot pantolon',    'bottom',    2, 3, 21),
-  ('Etek',            'bottom',    3, 2, 22),
-  ('Şort',            'bottom',    1, 1, 23),
-  ('Tayt',            'bottom',    1, 2, 24),
-  ('Elbise',          'dress',     3, 2, 30),
-  ('Tulum',           'dress',     2, 2, 31),
-  ('Ceket / Blazer',  'outerwear', 4, 3, 40),
-  ('Trençkot',        'outerwear', 3, 4, 41),
-  ('Kaban',           'outerwear', 3, 5, 42),
-  ('Mont',            'outerwear', 2, 5, 43),
-  ('Spor ayakkabı',   'shoes',     1, 3, 50),
-  ('Babet / Loafer',  'shoes',     3, 2, 51),
-  ('Topuklu ayakkabı','shoes',     4, 2, 52),
-  ('Bot / Çizme',     'shoes',     2, 5, 53),
-  ('Sandalet',        'shoes',     1, 1, 54),
-  ('Çanta',           'accessory', 3, 3, 60),
-  ('Şal / Atkı',      'accessory', 2, 4, 61),
-  ('Kemer',           'accessory', 3, 3, 62),
-  ('Takı',            'accessory', 3, 3, 63);
+insert into public.categories (slug, name, base_type, default_formality, default_warmth, sort_order) values
+  ('t_shirt',       'T-shirt',          'top',       1, 2, 10),
+  ('blouse',        'Blouse',           'top',       3, 2, 11),
+  ('shirt',         'Shirt',            'top',       3, 2, 12),
+  ('sweater',       'Sweater',          'top',       2, 4, 13),
+  ('cardigan',      'Cardigan',         'top',       2, 3, 14),
+  ('sweatshirt',    'Sweatshirt',       'top',       1, 3, 15),
+  ('trousers',      'Trousers',         'bottom',    3, 3, 20),
+  ('jeans',         'Jeans',            'bottom',    2, 3, 21),
+  ('skirt',         'Skirt',            'bottom',    3, 2, 22),
+  ('shorts',        'Shorts',           'bottom',    1, 1, 23),
+  ('leggings',      'Leggings',         'bottom',    1, 2, 24),
+  ('dress',         'Dress',            'dress',     3, 2, 30),
+  ('jumpsuit',      'Jumpsuit',         'dress',     2, 2, 31),
+  ('blazer',        'Jacket / Blazer',  'outerwear', 4, 3, 40),
+  ('trench_coat',   'Trench coat',      'outerwear', 3, 4, 41),
+  ('coat',          'Coat',             'outerwear', 3, 5, 42),
+  ('puffer',        'Winter jacket',    'outerwear', 2, 5, 43),
+  ('sneakers',      'Sneakers',         'shoes',     1, 3, 50),
+  ('flats',         'Flats / Loafers',  'shoes',     3, 2, 51),
+  ('heels',         'Heels',            'shoes',     4, 2, 52),
+  ('boots',         'Boots',            'shoes',     2, 5, 53),
+  ('sandals',       'Sandals',          'shoes',     1, 1, 54),
+  ('bag',           'Bag',              'accessory', 3, 3, 60),
+  ('scarf',         'Scarf',            'accessory', 2, 4, 61),
+  ('belt',          'Belt',             'accessory', 3, 3, 62),
+  ('jewelry',       'Jewelry',          'accessory', 3, 3, 63);
 
 -- ---------------------------------------------------------------------------
 -- Kıyafet parçaları
