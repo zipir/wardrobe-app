@@ -46,7 +46,23 @@
           "faceIDPermission": "Gardırop'u Face ID ile kilitleyip açabilmen için kullanılır."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Gardırobuna kıyafet eklemek için fotoğraflarından seçim yapabilmen amacıyla kullanılır.",
+          "cameraPermission": "Gardırobuna eklemek istediğin kıyafetin fotoğrafını çekebilmen için kullanılır.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
