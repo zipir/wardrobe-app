@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Sty
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { FLOATING_BUTTON_SPACE, FloatingAddButton } from '@/components/floating-add-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Chip } from '@/components/wardrobe/chip';
@@ -49,7 +50,6 @@ export default function WardrobeScreen() {
               </ThemedText>
             ) : null}
           </View>
-          {all.length > 0 ? <Button title={t('wardrobe.add')} onPress={startAddItems} /> : null}
         </View>
 
         {counts.length > 1 ? (
@@ -99,6 +99,8 @@ export default function WardrobeScreen() {
           />
         )}
       </SafeAreaView>
+      {/* Gardırop boşken ekranın ortasındaki büyük düğme yeterli; doluyken yüzen düğme. */}
+      {all.length > 0 ? <FloatingAddButton label={t('wardrobe.add')} onPress={startAddItems} /> : null}
     </ThemedView>
   );
 }
@@ -140,7 +142,8 @@ const styles = StyleSheet.create({
   },
   grid: {
     paddingHorizontal: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.four,
+    // Son satır yüzen düğmenin altında kalmasın.
+    paddingBottom: BottomTabInset + FLOATING_BUTTON_SPACE,
     gap: Spacing.two,
   },
   row: {

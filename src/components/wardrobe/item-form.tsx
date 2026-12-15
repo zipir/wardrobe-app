@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/wardrobe/chip';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { BASE_TYPE_ORDER, COLORS, type ColorId, LEVELS, PATTERNS, type PatternId } from '@/constants/wardrobe';
 import { categoryLabel } from '@/i18n/labels';
 import type { Category } from '@/lib/wardrobe-api';
@@ -73,18 +74,20 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
         })}
       </Section>
 
-      <Section title={t('itemForm.primaryColor')}>
-        <ColorChips selected={values.primaryColor} onSelect={(id) => onChange({ primaryColor: id })} />
+      <Section
+        title={t('itemForm.primaryColor')}
+        value={values.primaryColor ? t(`colors.${values.primaryColor}`) : undefined}>
+        <ColorSwatches selected={values.primaryColor} onSelect={(id) => onChange({ primaryColor: id })} />
       </Section>
 
-      <Section title={t('itemForm.secondaryColor')}>
-        <View style={styles.wrap}>
-          <Chip label={t('itemForm.none')} selected={values.secondaryColor === null} onPress={() => onChange({ secondaryColor: null })} />
-        </View>
-        <ColorChips
+      <Section
+        title={t('itemForm.secondaryColor')}
+        value={values.secondaryColor ? t(`colors.${values.secondaryColor}`) : t('itemForm.none')}>
+        <ColorSwatches
           selected={values.secondaryColor}
           exclude={values.primaryColor}
           onSelect={(id) => onChange({ secondaryColor: id })}
+          onClear={() => onChange({ secondaryColor: null })}
         />
       </Section>
 
@@ -116,36 +119,65 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, value, children }: { title: string; value?: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <ThemedText type="smallBold">{title}</ThemedText>
+      <ThemedText type="smallBold">
+        {title}
+        {value ? <ThemedText type="small" themeColor="textSecondary">{`  ·  ${value}`}</ThemedText> : null}
+      </ThemedText>
       {children}
     </View>
   );
 }
 
-function ColorChips({
+// Renk paleti: etiketsiz yuvarlak renk örnekleri; seçilenin adı bölüm başlığında yazar.
+// Her örneğin erişilebilirlik etiketi renk adıdır (VoiceOver).
+function ColorSwatches({
   selected,
   exclude,
   onSelect,
+  onClear,
 }: {
   selected: ColorId | null;
   exclude?: ColorId | null;
   onSelect: (id: ColorId) => void;
+  onClear?: () => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   return (
-    <View style={styles.wrap}>
-      {COLORS.filter((c) => c.id !== exclude).map((color) => (
-        <Chip
-          key={color.id}
-          label={t(`colors.${color.id}`)}
-          selected={selected === color.id}
-          onPress={() => onSelect(color.id)}
-          leading={<View style={[styles.swatch, { backgroundColor: color.hex }]} />}
-        />
-      ))}
+    <View style={styles.swatches}>
+      {onClear ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('itemForm.none')}
+          accessibilityState={{ selected: selected === null }}
+          onPress={onClear}
+          style={[
+            styles.swatchRing,
+            { borderColor: selected === null ? theme.tint : 'transparent' },
+          ]}>
+          <View style={[styles.swatch, styles.noneSwatch, { borderColor: theme.textSecondary }]}>
+            <View style={[styles.noneSlash, { backgroundColor: theme.textSecondary }]} />
+          </View>
+        </Pressable>
+      ) : null}
+      {COLORS.filter((c) => c.id !== exclude).map((color) => {
+        const isSelected = selected === color.id;
+        return (
+          <Pressable
+            key={color.id}
+            accessibilityRole="button"
+            accessibilityLabel={t(`colors.${color.id}`)}
+            accessibilityState={{ selected: isSelected }}
+            onPress={() => onSelect(color.id)}
+            hitSlop={2}
+            style={[styles.swatchRing, { borderColor: isSelected ? theme.tint : 'transparent' }]}>
+            <View style={[styles.swatch, { backgroundColor: color.hex }]} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -184,11 +216,33 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
+  swatches: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  swatchRing: {
+    padding: 3,
+    borderRadius: 22,
+    borderWidth: 2,
+  },
   swatch: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(0,0,0,0.25)',
+  },
+  noneSwatch: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  noneSlash: {
+    width: 40,
+    height: 1.5,
+    transform: [{ rotate: '-45deg' }],
   },
 });

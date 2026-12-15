@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,10 +40,13 @@ export default function AddItemsScreen() {
   const incomplete = ready.filter((d) => !d.form.categoryId || !d.form.primaryColor).length;
   const canSave = !saving && pending === 0 && ready.length > 0 && incomplete === 0;
 
-  const close = () => {
-    clearDrafts();
-    router.back();
-  };
+  // Ekrandan tek çıkış yolu: liste boşalınca (vazgeçme, kayıt veya son fotoğrafın
+  // çıkarılması) ekran kapanır. Böylece kullanıcı boş bir ekranda kalamaz.
+  useEffect(() => {
+    if (drafts.length === 0 && !saving && router.canGoBack()) router.back();
+  }, [drafts.length, saving]);
+
+  const close = () => clearDrafts();
 
   const cancel = () => {
     if (drafts.length === 0) return close();
@@ -99,16 +102,16 @@ export default function AddItemsScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: t('addItems.reviewTitle'),
-          headerTintColor: theme.tint,
-          headerStyle: { backgroundColor: theme.background },
-          headerTitleStyle: { color: theme.text },
-          headerLeft: () => <Button title={t('common.cancel')} variant="text" onPress={cancel} disabled={saving} />,
-        }}
-      />
+      {/* Üst çubuk ekranın içinde çizilir; Vazgeç düğmesi her zaman görünür. */}
+      <SafeAreaView edges={['top']} style={[styles.topBar, { borderBottomColor: theme.border }]}>
+        <View style={styles.topBarSide}>
+          <Button title={t('common.cancel')} variant="text" onPress={cancel} disabled={saving} />
+        </View>
+        <ThemedText type="smallBold" style={styles.topBarTitle}>
+          {t('addItems.reviewTitle')}
+        </ThemedText>
+        <View style={styles.topBarSide} />
+      </SafeAreaView>
       <ScrollView contentContainerStyle={styles.list}>
         <ThemedText themeColor="textSecondary">
           {t('addItems.reviewIntro')}
@@ -177,7 +180,7 @@ function DraftCard({ draft, index, categories }: { draft: Draft; index: number; 
               <Button title={t('common.retry')} variant="text" onPress={() => retryDraft(draft.key)} />
             ) : null}
             {draft.status !== 'saving' && draft.status !== 'saved' ? (
-              <Button title={t('addItems.remove')} variant="text" onPress={() => removeDraft(draft.key)} />
+              <Button title={t('addItems.removePhoto')} variant="text" onPress={() => removeDraft(draft.key)} />
             ) : null}
           </View>
         </View>
@@ -250,6 +253,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
     marginTop: 'auto',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.one,
+  },
+  topBarSide: {
+    flex: 1,
+    alignItems: 'flex-start',
+  },
+  topBarTitle: {
+    flex: 2,
+    textAlign: 'center',
   },
   footer: {
     paddingHorizontal: Spacing.four,
