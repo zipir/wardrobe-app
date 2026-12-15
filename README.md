@@ -14,15 +14,17 @@ Kullanıcının kendi kıyafetlerinden, günün etkinliğine ve havaya göre 3 k
 1. Node.js 22 veya üstünü ve Xcode'u kurun.
 2. Bağımlılıkları yükleyin: `npm install`
 3. `.env.example` dosyasını `.env` adıyla kopyalayıp değerleri doldurun.
-4. Uygulamayı iPhone simülatöründe açın: `npx expo run:ios`
+4. Geliştirme sürümünü (Gardırop Dev) bir kez bulutta derleyip telefona kurun:
+   `npx eas-cli@latest build --platform ios --profile development`
+5. Her geliştirme oturumunda sunucuyu başlatın: `npm start`
 
-> Not: Uygulama, cihazdaki arka plan temizleme gibi yerel yetenekler kullanacağı için Expo Go ile değil, "development build" ile çalışır.
+> Not: Uygulama, cihazdaki arka plan temizleme gibi yerel yetenekler kullandığı için Expo Go ile değil, geliştirme sürümüyle çalışır. Geliştirme sürümü ayrı bir uygulama kimliğiyle (`com.onurt.wardrobe.dev`) kurulur; TestFlight sürümüyle yan yana durabilir. Sunucuyu `npx expo start` ile değil `npm start` ile başlatın; aksi halde QR kodu TestFlight sürümünü açar.
 
 ## Komutlar
 
 | Komut | Açıklama |
 | --- | --- |
-| `npm start` | Geliştirme sunucusunu başlatır |
+| `npm start` | Geliştirme sunucusunu başlatır; telefondaki **Gardırop Dev** uygulamasına bağlanır |
 | `npm run ios` | iOS simülatöründe açar |
 | `npm run typecheck` | TypeScript tip kontrolü |
 | `npm run lint` | Kod stili kontrolü |
