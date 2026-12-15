@@ -49,9 +49,9 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "APP_VARIANT=development expo start",
+    "start": "APP_VARIANT=development expo start --dev-client --scheme com.onurt.wardrobe.dev",
     "android": "expo start --android",
-    "ios": "APP_VARIANT=development expo start --ios",
+    "ios": "APP_VARIANT=development expo start --dev-client --scheme com.onurt.wardrobe.dev --ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit"
