@@ -78,6 +78,12 @@ export function WeatherCard() {
       ) : forecast.isError || !today || !now ? (
         <View style={styles.errorBox}>
           <ThemedText themeColor="textSecondary">{t('weather.failed')}</ThemedText>
+          {__DEV__ && forecast.error ? (
+            // Yalnızca geliştirme sürümünde: sorunun nedenini ekranda görmek için.
+            <ThemedText type="small" themeColor="textSecondary" selectable>
+              {forecast.error.message}
+            </ThemedText>
+          ) : null}
           <Button title={t('common.retry')} variant="secondary" onPress={() => void forecast.refetch()} />
         </View>
       ) : (

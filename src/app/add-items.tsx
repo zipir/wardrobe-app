@@ -107,7 +107,7 @@ export default function AddItemsScreen() {
         <View style={styles.topBarSide}>
           <Button title={t('common.cancel')} variant="text" onPress={cancel} disabled={saving} />
         </View>
-        <ThemedText type="smallBold" style={styles.topBarTitle}>
+        <ThemedText type="smallBold" numberOfLines={1} style={styles.topBarTitle}>
           {t('addItems.reviewTitle')}
         </ThemedText>
         <View style={styles.topBarSide} />

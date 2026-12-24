@@ -34,7 +34,9 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       {loading ? (
         <ActivityIndicator color={color} />
       ) : (
-        <ThemedText style={[styles.label, { color }]}>{title}</ThemedText>
+        <ThemedText numberOfLines={1} style={[styles.label, { color }]}>
+          {title}
+        </ThemedText>
       )}
     </Pressable>
   );
@@ -48,8 +50,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
   },
+  // Metin düğmeleri üst çubuk gibi dar yerlerde de kullanılıyor; yatay boşluk daha az.
   textVariant: {
     minHeight: 44,
+    paddingHorizontal: Spacing.three,
   },
   label: {
     fontSize: 17,

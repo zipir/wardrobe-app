@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { Sentry } from '@/lib/monitoring';
 import { forecastAsync, isWeatherAvailable } from '@modules/weather';
 
 // Hava durumu 30 dakika boyunca önbellekten gösterilir; WeatherKit kotası boşa
@@ -13,6 +14,14 @@ export function useForecast(latitude: number | null | undefined, longitude: numb
     enabled: ready,
     staleTime: STALE_MS,
     retry: 1,
-    queryFn: () => forecastAsync(latitude as number, longitude as number),
+    queryFn: async () => {
+      try {
+        return await forecastAsync(latitude as number, longitude as number);
+      } catch (error) {
+        // Hata ayrıntısı (örneğin WeatherKit yetki hatası) Sentry'de görünür.
+        Sentry.captureException(error);
+        throw error;
+      }
+    },
   });
 }

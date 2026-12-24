@@ -77,7 +77,7 @@ export default function CityScreen() {
         <View style={styles.topBarSide}>
           <Button title={t('common.cancel')} variant="text" onPress={() => router.back()} disabled={!!savingKey} />
         </View>
-        <ThemedText type="smallBold" style={styles.topBarTitle}>
+        <ThemedText type="smallBold" numberOfLines={1} style={styles.topBarTitle}>
           {t('city.title')}
         </ThemedText>
         <View style={styles.topBarSide} />
