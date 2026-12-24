@@ -117,7 +117,7 @@ export const en: Translation = {
     noResults: 'No city found with this name.',
     searchFailed: 'Search failed. Check your internet connection and try again.',
     privacy: 'No location permission needed. Only your city’s center is saved, for the weather.',
-    updateRequired: 'Weather needs a newer version of the app. Update from TestFlight.',
+    updateRequired: 'Weather isn’t in this version. Install a newer version of the app.',
   },
   weather: {
     chooseCityTitle: 'Weather',

@@ -117,7 +117,7 @@ export const tr = {
     noResults: 'Bu adla bir şehir bulunamadı.',
     searchFailed: 'Arama yapılamadı. İnternet bağlantını kontrol edip tekrar dene.',
     privacy: 'Konum iznine gerek yok. Şehrinin yalnızca merkezi, hava durumu için kaydedilir.',
-    updateRequired: 'Hava durumu için uygulamanın yeni sürümü gerekiyor. TestFlight’tan güncelle.',
+    updateRequired: 'Hava durumu bu sürümde yok. Uygulamanın yeni bir sürümünü kurman gerekiyor.',
   },
   weather: {
     chooseCityTitle: 'Hava durumu',
