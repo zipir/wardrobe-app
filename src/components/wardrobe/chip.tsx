@@ -19,6 +19,8 @@ export function Chip({ label, selected, onPress, leading }: Props) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      // Görünen yükseklik 36 pt; dokunma alanı 44 pt'ye tamamlanıyor (Apple HIG).
+      hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [
         styles.chip,
         {
@@ -40,8 +42,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
+    height: 36,
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },

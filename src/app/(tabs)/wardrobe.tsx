@@ -53,7 +53,11 @@ export default function WardrobeScreen() {
         </View>
 
         {counts.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterBar}
+            contentContainerStyle={styles.filters}>
             <Chip label={t('wardrobe.all', { count: all.length })} selected={filter === 'all'} onPress={() => setFilter('all')} />
             {counts.map(({ type, count }) => (
               <Chip
@@ -135,7 +139,13 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.two,
   },
+  // Şerit içeriği kadar yer kaplasın: listenin boyuna göre büyüyüp küçülmesin.
+  filterBar: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   filters: {
+    alignItems: 'center',
     gap: Spacing.two,
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.three,
