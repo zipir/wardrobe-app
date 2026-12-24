@@ -32,6 +32,8 @@ type Events = {
   item_tags_edited: { fields: string[] };
   item_archived: Record<string, never>;
   item_add_started: { source: 'camera' | 'gallery'; count: number };
+  // Şehir adı veya koordinat gönderilmez; yalnızca seçim yapıldığı bilgisi.
+  city_set: { first_time: boolean };
 };
 
 export function track<E extends keyof Events>(

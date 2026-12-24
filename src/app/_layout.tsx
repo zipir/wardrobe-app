@@ -65,6 +65,7 @@ function RootNavigator() {
           {/* Yarım kalan ekleme yanlışlıkla aşağı kaydırılarak kapanmasın. */}
           <Stack.Screen name="add-items" options={{ presentation: 'modal', gestureEnabled: false }} />
           <Stack.Screen name="item/[id]" />
+          <Stack.Screen name="city" options={{ presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && isRecovering}>
           <Stack.Screen name="reset-password" />

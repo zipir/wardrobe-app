@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -13,14 +15,17 @@ import { getLanguagePreference, LANGUAGES, type LanguagePreference, setLanguageP
 import { track } from '@/lib/analytics';
 import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
 import { Sentry } from '@/lib/monitoring';
+import { cityLabel, useProfile } from '@/lib/profile-api';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
-// Profil: hesap bilgisi, Face ID kilidi, dil ve çıkış. Şehir, stil anketi ve hesap silme M4'te eklenecek.
+// Profil: hesap bilgisi, şehir, Face ID kilidi, dil ve çıkış. Stil anketi ve hesap silme M4'te eklenecek.
 export default function ProfileScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const { session } = useAuth();
+  const profile = useProfile();
+  const city = profile.data?.city_name ? cityLabel(profile.data.city_name, profile.data.city_region) : null;
   const [lockOn, setLockOn] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const [language, setLanguage] = useState<LanguagePreference>('system');
@@ -71,6 +76,22 @@ export default function ProfileScreen() {
             </ThemedText>
             <ThemedText>{session?.user.email}</ThemedText>
           </ThemedView>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('profile.cityHint')}
+            onPress={() => router.push('/city')}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+            <ThemedView type="backgroundElement" style={[styles.card, styles.row]}>
+              <View style={styles.flex}>
+                <ThemedText>{t('profile.city')}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {city ?? t('profile.cityNotSet')}
+                </ThemedText>
+              </View>
+              <SymbolView name="chevron.right" size={14} tintColor={theme.textSecondary} />
+            </ThemedView>
+          </Pressable>
 
           <ThemedView type="backgroundElement" style={[styles.card, styles.row]}>
             <View style={styles.flex}>

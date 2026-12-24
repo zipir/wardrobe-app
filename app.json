@@ -17,6 +17,9 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en"
+      },
+      "entitlements": {
+        "com.apple.developer.weatherkit": true
       }
     },
     "android": {
