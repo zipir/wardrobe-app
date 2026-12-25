@@ -69,7 +69,8 @@
           "cameraPermission": "Used to photograph the clothes you want to add to your wardrobe.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-updates"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -80,6 +81,12 @@
         "projectId": "3421f5c3-3ef9-4658-8cd2-7251241b79c4"
       }
     },
-    "owner": "sotezels-team"
+    "owner": "sotezels-team",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3421f5c3-3ef9-4658-8cd2-7251241b79c4"
+    }
   }
 }
