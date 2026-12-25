@@ -32,6 +32,13 @@ type Events = {
   item_tags_edited: { fields: string[] };
   item_archived: Record<string, never>;
   item_add_started: { source: 'camera' | 'gallery'; count: number };
+  recommendation_requested: {
+    occasion: 'work' | 'casual' | 'sport' | 'event' | 'dinner';
+    engine: 'rules' | 'hybrid';
+    outfit_count: number;
+    has_weather: boolean;
+    relaxed: boolean;
+  };
   // Şehir adı veya koordinat gönderilmez; yalnızca seçim yapıldığı bilgisi.
   city_set: { first_time: boolean };
 };

@@ -54,7 +54,8 @@
     "ios": "APP_VARIANT=development expo start --dev-client --scheme com.onurt.wardrobe.dev --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "engine:scenarios": "npx -y tsx scripts/engine-scenarios.ts"
   },
   "private": true
 }
