@@ -122,6 +122,7 @@ export const en: Translation = {
     noWeather: 'Couldn’t get the weather, so a mild day was assumed.',
     relaxed: 'Few items in your wardrobe fit today exactly, so the rules were relaxed a little.',
     failed: 'Couldn’t create outfits. Check your internet connection and try again.',
+    needsOuterwear: 'Add a warm coat or jacket and I can suggest outfits better suited to this cold.',
     emptyTitle: 'I couldn’t put together an outfit for this occasion',
     emptyHint: 'If you add these, I can suggest outfits:',
     addItems: 'Add clothes',
@@ -134,6 +135,9 @@ export const en: Translation = {
       outerwear: 'A coat or jacket warm enough for this cold',
     },
     reasons: {
+      classic_formula: 'A classic outfit formula',
+      color_pair: 'A matching color pair',
+      contrast: 'Light–dark balance',
       neutral_base: 'Neutral colors',
       accent_color: 'Neutral base, one accent color',
       tonal: 'Tones from one color family',

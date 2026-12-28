@@ -122,6 +122,7 @@ export const tr = {
     noWeather: 'Hava durumu alınamadığı için ılık bir gün varsayıldı.',
     relaxed: 'Gardırobunda bu güne tam uyan parça az olduğu için kurallar biraz esnetildi.',
     failed: 'Öneri oluşturulamadı. İnternet bağlantını kontrol edip tekrar dene.',
+    needsOuterwear: 'Bu soğuk için kalın bir mont ya da kaban eklersen daha uygun kombinler önerebilirim.',
     emptyTitle: 'Bu etkinlik için kombin oluşturamadım',
     emptyHint: 'Şunları eklersen öneri yapabilirim:',
     addItems: 'Kıyafet ekle',
@@ -134,6 +135,9 @@ export const tr = {
       outerwear: 'Bu soğuğa uygun bir mont ya da kaban',
     },
     reasons: {
+      classic_formula: 'Klasik kombin kalıbı',
+      color_pair: 'Uyumlu renk ikilisi',
+      contrast: 'Açık–koyu dengesi',
       neutral_base: 'Nötr renkler',
       accent_color: 'Nötr zemin, tek vurgu rengi',
       tonal: 'Aynı renk ailesinden tonlar',

@@ -34,6 +34,7 @@ export type SavedRequest = {
   local_date: string;
   occasion: Occasion;
   engine: string;
+  engine_version: string;
   weather: WeatherSnapshot | null;
   created_at: string;
   outfits: SavedOutfit[];
@@ -69,7 +70,7 @@ async function fetchHistory(): Promise<SavedRequest[]> {
   const { data, error } = await supabase
     .from('recommendation_requests')
     .select(
-      'id, local_date, occasion, engine, weather, created_at, outfits(id, rank, score, reasons, items:outfit_items(item_id, slot))',
+      'id, local_date, occasion, engine, engine_version, weather, created_at, outfits(id, rank, score, reasons, items:outfit_items(item_id, slot))',
     )
     .gte('local_date', daysAgo(HISTORY_DAYS))
     .order('created_at', { ascending: false });
@@ -86,10 +87,15 @@ export function useRecommendationHistory() {
   return useQuery({ queryKey: recommendationsQueryKey, queryFn: fetchHistory });
 }
 
-/** Bugün bu etkinlik için kaydedilmiş en son öneri. */
+/**
+ * Bugün bu etkinlik için kaydedilmiş en son öneri. Motor sürümü değiştiyse (güncelleme geldi)
+ * eski öneri sayılmaz; etkinlik seçilince yeni motorla yeniden üretilir.
+ */
 export function todaysRequest(history: SavedRequest[] | undefined, occasion: Occasion) {
   const today = localDate();
-  return history?.find((r) => r.local_date === today && r.occasion === occasion);
+  return history?.find(
+    (r) => r.local_date === today && r.occasion === occasion && r.engine_version === ENGINE_VERSION,
+  );
 }
 
 /** Etkinlikleri son 30 gündeki kullanım sıklığına göre sıralar; eşitlikte varsayılan sıra korunur. */
@@ -114,6 +120,7 @@ export function toEngineItems(items: Item[], categories: Category[]): EngineItem
         pattern: item.pattern,
         formality: item.formality,
         warmth: item.warmth,
+        categoryFormality: category.default_formality,
       },
     ];
   });

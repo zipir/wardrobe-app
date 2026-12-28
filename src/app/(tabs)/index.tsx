@@ -16,7 +16,7 @@ import {
   toEngineItems,
   useRecommendationHistory,
 } from '@/features/recommend/api';
-import { type Missing, type Occasion, OCCASIONS } from '@/features/recommend/engine';
+import { ENGINE_VERSION, type Missing, type Occasion, OCCASIONS } from '@/features/recommend/engine';
 import { OccasionPicker } from '@/features/recommend/occasion-picker';
 import { OutfitCard } from '@/features/recommend/outfit-card';
 import { useForecast } from '@/features/weather/use-forecast';
@@ -46,7 +46,7 @@ export default function TodayScreen() {
   const [empty, setEmpty] = useState<Empty | null>(null);
 
   // Ekran açıldığında, bugün en son hangi etkinlik için öneri alındıysa o gösterilir.
-  const latestToday = history.data?.find((r) => r.local_date === localDate());
+  const latestToday = history.data?.find((r) => r.local_date === localDate() && r.engine_version === ENGINE_VERSION);
   const current = selected ?? latestToday?.occasion ?? null;
   const request = current ? todaysRequest(history.data, current) : undefined;
 
@@ -67,6 +67,13 @@ export default function TodayScreen() {
   const urls = useImageUrls(shownPaths);
 
   const hasCity = !!profile.data?.city_name;
+  // Soğuk günde gardıropta yeterince kalın dış giyim yoksa öneriler idare eder ama uyarı gösterilir.
+  const needsOuterwear = useMemo(() => {
+    const target = request?.weather?.warmthTarget;
+    if (!target || target < 4) return false;
+    const outerTypes = new Set((categories.data ?? []).filter((c) => c.base_type === 'outerwear').map((c) => c.id));
+    return !(items.data ?? []).some((item) => outerTypes.has(item.category_id) && item.warmth >= target);
+  }, [request, items.data, categories.data]);
   // Hava durumu bekleniyorsa öneri başlatılmaz; alınamadıysa havasız devam edilir.
   const weatherPending = isWeatherAvailable && hasCity && forecast.isLoading;
   const ready = history.isSuccess && items.isSuccess && categories.isSuccess && !profile.isLoading && !weatherPending;
@@ -151,6 +158,11 @@ export default function TodayScreen() {
               {!request.weather ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {hasCity ? t('recommend.noWeather') : t('recommend.noCity')}
+                </ThemedText>
+              ) : null}
+              {needsOuterwear ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('recommend.needsOuterwear')}
                 </ThemedText>
               ) : null}
               {request.outfits.map((outfit) => (
