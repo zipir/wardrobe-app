@@ -10,6 +10,7 @@ import '@/i18n';
 
 import { LockScreen } from '@/components/lock-screen';
 import { posthog, trackScreen } from '@/lib/analytics';
+import { useAppUpdates } from '@/lib/app-updates';
 import { queryClient } from '@/lib/query-client';
 import { Sentry } from '@/lib/monitoring';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
@@ -40,6 +41,7 @@ function RootNavigator() {
   // Ekran adı, rota şablonundan üretilir (örneğin /item/[id]); parça kimliği gibi
   // değişken değerler ve parametreler analitiğe gitmez.
   const screen = '/' + segments.filter((s) => !s.startsWith('(')).join('/');
+  useAppUpdates();
 
   useEffect(() => {
     if (!isLoading) trackScreen(screen);

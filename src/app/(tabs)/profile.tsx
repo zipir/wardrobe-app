@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,9 @@ import { Chip } from '@/components/wardrobe/chip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLanguagePreference, LANGUAGES, type LanguagePreference, setLanguagePreference } from '@/i18n';
+import { ENGINE_VERSION } from '@/features/recommend/engine';
 import { track } from '@/lib/analytics';
+import { versionInfo } from '@/lib/app-updates';
 import { authenticate, canUseBiometrics, isLockEnabled, setLockEnabled } from '@/lib/app-lock';
 import { Sentry } from '@/lib/monitoring';
 import { cityLabel, useProfile } from '@/lib/profile-api';
@@ -141,6 +144,11 @@ export default function ProfileScreen() {
               }}
             />
           ) : null}
+
+          {/* Telefonda hangi kodun çalıştığı: destek ve güncelleme sorunlarını ayıklamak için. */}
+          <ThemedText type="small" themeColor="textSecondary" selectable style={styles.version}>
+            {`${t('profile.version')}: ${versionInfo(Constants.expoConfig?.version, ENGINE_VERSION)}`}
+          </ThemedText>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -148,6 +156,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  version: {
+    textAlign: 'center',
+  },
   flex: {
     flex: 1,
   },

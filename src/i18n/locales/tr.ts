@@ -86,7 +86,15 @@ export const tr = {
     enablePrompt: 'Face ID kilidini aç',
     usePasscode: 'Telefon şifresini kullan',
   },
+  updates: {
+    readyTitle: 'Yeni sürüm hazır',
+    readyBody: 'Uygulamayı yeniden başlatınca yenilikler devreye girecek.',
+    restart: 'Yeniden başlat',
+    later: 'Sonra',
+    embedded: 'yerleşik',
+  },
   profile: {
+    version: 'Sürüm',
     title: 'Profil',
     email: 'E-posta',
     faceId: 'Face ID kilidi',

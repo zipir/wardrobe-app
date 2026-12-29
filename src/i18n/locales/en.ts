@@ -86,7 +86,15 @@ export const en: Translation = {
     enablePrompt: 'Turn on Face ID lock',
     usePasscode: 'Use passcode',
   },
+  updates: {
+    readyTitle: 'New version ready',
+    readyBody: 'Restart the app to start using what’s new.',
+    restart: 'Restart',
+    later: 'Later',
+    embedded: 'built-in',
+  },
   profile: {
+    version: 'Version',
     title: 'Profile',
     email: 'Email',
     faceId: 'Face ID lock',
