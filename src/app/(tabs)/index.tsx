@@ -1,22 +1,28 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Chip } from '@/components/wardrobe/chip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { startAddItems } from '@/features/add-items/pick-photos';
 import {
   createRecommendation,
+  type DislikeReason,
   localDate,
+  markWorn,
+  type SavedOutfit,
+  type SavedRequest,
+  sendFeedback,
   sortOccasions,
   todaysRequest,
   toEngineItems,
   useRecommendationHistory,
 } from '@/features/recommend/api';
-import { ENGINE_VERSION, type Missing, type Occasion, OCCASIONS } from '@/features/recommend/engine';
+import { ENGINE_VERSION, type Missing, type Occasion, OCCASIONS, type Steer } from '@/features/recommend/engine';
 import { OccasionPicker } from '@/features/recommend/occasion-picker';
 import { OutfitCard } from '@/features/recommend/outfit-card';
 import { useForecast } from '@/features/weather/use-forecast';
@@ -29,9 +35,12 @@ import { isWeatherAvailable } from '@modules/weather';
 
 type Empty = { occasion: Occasion; missing: Missing[] };
 
-// Bugün: hava durumu → etkinlik seçimi → 3 kombin önerisi.
+const STEERS: Steer[] = ['more_casual', 'more_formal', 'simpler', 'different'];
+const DISLIKE_REASONS: DislikeReason[] = ['colors', 'weather', 'occasion', 'style', 'other'];
+
+// Bugün: hava durumu → etkinlik seçimi → 3 kombin önerisi → tepki ve yönlendirme.
 // Bir etkinlik için bugün öneri yapıldıysa tekrar seçildiğinde aynı öneriler gösterilir;
-// gün içinde liste değişmez (yeni öneri isteme ve yönlendirme bir sonraki adımda).
+// yeni öneri yönlendirme butonlarıyla ("Daha rahat", "Daha şık"…) istenir.
 export default function TodayScreen() {
   const { t } = useTranslation();
   const profile = useProfile();
@@ -44,6 +53,13 @@ export default function TodayScreen() {
   const [creating, setCreating] = useState<Occasion | null>(null);
   const [failed, setFailed] = useState<Occasion | null>(null);
   const [empty, setEmpty] = useState<Empty | null>(null);
+  const [busyOutfit, setBusyOutfit] = useState<string | null>(null);
+  const [steering, setSteering] = useState<Steer | null>(null);
+  /** Yönlendirmeye uyan yeni kombin bulunamadıysa: hangi öneri için, hangi yönlendirme. */
+  const [steerNothing, setSteerNothing] = useState<{
+    requestId: string;
+    steer: Steer;
+  } | null>(null);
 
   // Ekran açıldığında, bugün en son hangi etkinlik için öneri alındıysa o gösterilir.
   const latestToday = history.data?.find((r) => r.local_date === localDate() && r.engine_version === ENGINE_VERSION);
@@ -78,6 +94,19 @@ export default function TodayScreen() {
   const weatherPending = isWeatherAvailable && hasCity && forecast.isLoading;
   const ready = history.isSuccess && items.isSuccess && categories.isSuccess && !profile.isLoading && !weatherPending;
 
+  const generate = async (occasion: Occasion, steer?: Steer, parent?: SavedRequest) => {
+    const today = forecast.data?.days[0] ?? null;
+    const result = await createRecommendation({
+      occasion,
+      items: toEngineItems(items.data ?? [], categories.data ?? []),
+      today,
+      history: history.data ?? [],
+      steer,
+      parent,
+    });
+    return { result, hasWeather: today !== null };
+  };
+
   const choose = async (occasion: Occasion) => {
     setSelected(occasion);
     setFailed(null);
@@ -86,18 +115,12 @@ export default function TodayScreen() {
 
     setCreating(occasion);
     try {
-      const today = forecast.data?.days[0] ?? null;
-      const result = await createRecommendation({
-        occasion,
-        items: toEngineItems(items.data ?? [], categories.data ?? []),
-        today,
-        history: history.data ?? [],
-      });
+      const { result, hasWeather } = await generate(occasion);
       track('recommendation_requested', {
         occasion,
         engine: 'rules',
         outfit_count: result.outfits.length,
-        has_weather: today !== null,
+        has_weather: hasWeather,
         relaxed: result.relaxed,
       });
       if (result.outfits.length === 0) setEmpty({ occasion, missing: result.missing });
@@ -107,6 +130,55 @@ export default function TodayScreen() {
     } finally {
       setCreating(null);
     }
+  };
+
+  const steerTo = async (steer: Steer) => {
+    if (!request || steering) return;
+    setSteering(steer);
+    setSteerNothing(null);
+    try {
+      const { result } = await generate(request.occasion, steer, request);
+      track('recommendation_steered', {
+        occasion: request.occasion,
+        steer,
+        outfit_count: result.outfits.length,
+      });
+      if (result.outfits.length === 0) setSteerNothing({ requestId: request.id, steer });
+    } catch (error) {
+      Sentry.captureException(error);
+      Alert.alert(t('recommend.steer.title'), t('recommend.failed'));
+    } finally {
+      setSteering(null);
+    }
+  };
+
+  const react = async (outfit: SavedOutfit, kind: 'wear' | 'dislike' | 'undo', reason?: DislikeReason) => {
+    setBusyOutfit(outfit.id);
+    try {
+      if (kind === 'wear') await markWorn(outfit.id);
+      else await sendFeedback(outfit.id, kind, reason);
+      track('outfit_feedback', {
+        kind,
+        reason: reason ?? null,
+        rank: outfit.rank,
+        engine_version: ENGINE_VERSION,
+      });
+    } catch (error) {
+      Sentry.captureException(error);
+      Alert.alert(t('recommend.feedback.dislike'), t('recommend.feedback.failed'));
+    } finally {
+      setBusyOutfit(null);
+    }
+  };
+
+  const askDislikeReason = (outfit: SavedOutfit) => {
+    Alert.alert(t('recommend.feedback.dislikeTitle'), t('recommend.feedback.dislikeBody'), [
+      ...DISLIKE_REASONS.map((reason) => ({
+        text: t(`recommend.feedback.reasons.${reason}`),
+        onPress: () => void react(outfit, 'dislike', reason),
+      })),
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
   };
 
   return (
@@ -153,7 +225,13 @@ export default function TodayScreen() {
           ) : request ? (
             <View style={styles.results}>
               <ThemedText type="smallBold">
-                {t('recommend.resultsTitle', { occasion: t(`occasions.${request.occasion}`) })}
+                {request.steer
+                  ? t('recommend.steer.applied', {
+                      steer: t(`recommend.steer.${request.steer}`),
+                    })
+                  : t('recommend.resultsTitle', {
+                      occasion: t(`occasions.${request.occasion}`),
+                    })}
               </ThemedText>
               {!request.weather ? (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -172,8 +250,34 @@ export default function TodayScreen() {
                   items={itemMap}
                   categories={categoryMap}
                   urls={urls.data}
+                  busy={busyOutfit === outfit.id}
+                  onWear={() => void react(outfit, 'wear')}
+                  onDislike={() => askDislikeReason(outfit)}
+                  onUndo={() => void react(outfit, 'undo')}
                 />
               ))}
+
+              {/* Yönlendirme: mevcut önerilerden yola çıkarak yeni 3 kombin. */}
+              <ThemedText type="smallBold">{t('recommend.steer.title')}</ThemedText>
+              {steerNothing?.requestId === request.id ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('recommend.steer.nothing')}
+                </ThemedText>
+              ) : null}
+              <View style={styles.steers}>
+                {steering ? (
+                  <ActivityIndicator />
+                ) : (
+                  STEERS.map((steer) => (
+                    <Chip
+                      key={steer}
+                      label={t(`recommend.steer.${steer}`)}
+                      selected={false}
+                      onPress={() => void steerTo(steer)}
+                    />
+                  ))
+                )}
+              </View>
             </View>
           ) : null}
         </ScrollView>
@@ -181,7 +285,6 @@ export default function TodayScreen() {
     </ThemedView>
   );
 }
-
 
 const styles = StyleSheet.create({
   flex: {
@@ -209,5 +312,10 @@ const styles = StyleSheet.create({
   },
   results: {
     gap: Spacing.three,
+  },
+  steers: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
   },
 });

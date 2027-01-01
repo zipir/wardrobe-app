@@ -131,6 +131,16 @@ export default function ProfileScreen() {
             </View>
           </ThemedView>
 
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/privacy')}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+            <ThemedView type="backgroundElement" style={[styles.card, styles.row]}>
+              <ThemedText style={styles.flex}>{t('profile.privacy')}</ThemedText>
+              <SymbolView name="chevron.right" size={14} tintColor={theme.textSecondary} />
+            </ThemedView>
+          </Pressable>
+
           <Button title={t('profile.signOut')} variant="secondary" onPress={signOut} />
 
           {__DEV__ ? (

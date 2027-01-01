@@ -6,7 +6,18 @@ import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/wardrobe/chip';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { BASE_TYPE_ORDER, COLORS, type ColorId, LEVELS, PATTERNS, type PatternId } from '@/constants/wardrobe';
+import {
+  BASE_TYPE_ORDER,
+  COLORS,
+  type ColorId,
+  FABRICS,
+  type FabricId,
+  type FitId,
+  FITS,
+  LEVELS,
+  PATTERNS,
+  type PatternId,
+} from '@/constants/wardrobe';
 import { categoryLabel } from '@/i18n/labels';
 import type { Category } from '@/lib/wardrobe-api';
 
@@ -17,6 +28,8 @@ export type ItemFormValues = {
   primaryColor: ColorId | null;
   secondaryColor: ColorId | null;
   pattern: PatternId;
+  fit: FitId | null;
+  fabric: FabricId | null;
   formality: number;
   warmth: number;
 };
@@ -51,27 +64,28 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
             <Chip label={t('itemForm.change')} selected={false} onPress={() => setCategoryOpen(true)} />
           </View>
         ) : null}
-        {(categoryOpen || !selectedCategory) && BASE_TYPE_ORDER.map((baseType) => {
-          const group = categories.filter((c) => c.base_type === baseType);
-          if (group.length === 0) return null;
-          return (
-            <View key={baseType} style={styles.group}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t(`baseTypes.${baseType}`)}
-              </ThemedText>
-              <View style={styles.wrap}>
-                {group.map((category) => (
-                  <Chip
-                    key={category.id}
-                    label={categoryLabel(t, category)}
-                    selected={values.categoryId === category.id}
-                    onPress={() => selectCategory(category)}
-                  />
-                ))}
+        {(categoryOpen || !selectedCategory) &&
+          BASE_TYPE_ORDER.map((baseType) => {
+            const group = categories.filter((c) => c.base_type === baseType);
+            if (group.length === 0) return null;
+            return (
+              <View key={baseType} style={styles.group}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t(`baseTypes.${baseType}`)}
+                </ThemedText>
+                <View style={styles.wrap}>
+                  {group.map((category) => (
+                    <Chip
+                      key={category.id}
+                      label={categoryLabel(t, category)}
+                      selected={values.categoryId === category.id}
+                      onPress={() => selectCategory(category)}
+                    />
+                  ))}
+                </View>
               </View>
-            </View>
-          );
-        })}
+            );
+          })}
       </Section>
 
       <Section
@@ -101,6 +115,39 @@ export function ItemForm({ values, categories, onChange, onCategoryChange, showD
                   label={t(`patterns.${pattern.id}`)}
                   selected={values.pattern === pattern.id}
                   onPress={() => onChange({ pattern: pattern.id })}
+                />
+              ))}
+            </View>
+          </Section>
+
+          {/* Kesim ve kumaş isteğe bağlı: seçili olana tekrar dokununca seçim kalkar. */}
+          {selectedCategory?.base_type !== 'accessory' ? (
+            <Section title={t('itemForm.fit')} value={values.fit ? undefined : t('itemForm.optional')}>
+              <View style={styles.wrap}>
+                {FITS.map((fit) => (
+                  <Chip
+                    key={fit}
+                    label={t(`fits.${fit}`)}
+                    selected={values.fit === fit}
+                    onPress={() => onChange({ fit: values.fit === fit ? null : fit })}
+                  />
+                ))}
+              </View>
+            </Section>
+          ) : null}
+
+          <Section title={t('itemForm.fabric')} value={values.fabric ? undefined : t('itemForm.optional')}>
+            <View style={styles.wrap}>
+              {FABRICS.map((fabric) => (
+                <Chip
+                  key={fabric}
+                  label={t(`fabrics.${fabric}`)}
+                  selected={values.fabric === fabric}
+                  onPress={() =>
+                    onChange({
+                      fabric: values.fabric === fabric ? null : fabric,
+                    })
+                  }
                 />
               ))}
             </View>
@@ -154,10 +201,7 @@ function ColorSwatches({
           accessibilityLabel={t('itemForm.none')}
           accessibilityState={{ selected: selected === null }}
           onPress={onClear}
-          style={[
-            styles.swatchRing,
-            { borderColor: selected === null ? theme.tint : 'transparent' },
-          ]}>
+          style={[styles.swatchRing, { borderColor: selected === null ? theme.tint : 'transparent' }]}>
           <View style={[styles.swatch, styles.noneSwatch, { borderColor: theme.textSecondary }]}>
             <View style={[styles.noneSlash, { backgroundColor: theme.textSecondary }]} />
           </View>

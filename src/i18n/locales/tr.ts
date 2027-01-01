@@ -6,6 +6,7 @@ export const tr = {
   common: {
     appName: 'Gardırop',
     cancel: 'Vazgeç',
+    close: 'Kapat',
     continue: 'Devam et',
     back: 'Geri',
     retry: 'Tekrar dene',
@@ -93,7 +94,25 @@ export const tr = {
     later: 'Sonra',
     embedded: 'yerleşik',
   },
+  privacy: {
+    title: 'Gizlilik ve veriler',
+    intro: 'Gardırop bir test sürümü. Verilerinin nerede durduğunu ve neye kullanıldığını burada anlatıyoruz.',
+    photosTitle: 'Fotoğrafların',
+    photos:
+      'Çektiğin ya da seçtiğin fotoğrafın aslı telefonundan çıkmaz. Yalnızca arka planı temizlenmiş kıyafet görseli, sana özel bir depoda saklanır; başka hiçbir kullanıcı göremez.',
+    dataTitle: 'Saklanan bilgiler',
+    data: 'E-posta adresin, kıyafet etiketlerin (kategori, renk, desen…), seçtiğin şehir, öneriler ve onlara verdiğin tepkiler. Veriler Avrupa Birliği’ndeki (Frankfurt) sunucularda tutulur.',
+    useTitle: 'Neye kullanılır',
+    use: 'Sana kombin önermek ve önerileri geliştirmek için. Tepkilerin, isim ve e-posta içermeden, tüm kullanıcılar için öneri kalitesini artırmakta da kullanılabilir.',
+    analyticsTitle: 'Analitik ve hata kayıtları',
+    analytics:
+      'Uygulamanın nasıl kullanıldığını anlamak için hangi ekranların açıldığı ve hangi butonlara basıldığı, kimliğin yerine anonim bir kodla kaydedilir. E-posta, fotoğraf ve yazdığın metinler gönderilmez.',
+    deleteTitle: 'Silme',
+    delete:
+      'Hesabını ve tüm verilerini silmek istersen uygulamayı sana ileten kişiye yazman yeterli; hesap silme düğmesi yakında uygulamaya eklenecek.',
+  },
   profile: {
+    privacy: 'Gizlilik ve veriler',
     version: 'Sürüm',
     title: 'Profil',
     email: 'E-posta',
@@ -120,7 +139,7 @@ export const tr = {
     work: 'İş',
     dinner: 'Akşam yemeği / Buluşma',
     event: 'Davet / Özel gün',
-    sport: 'Spor',
+    sport: 'Rahat / Spor şık',
   },
   recommend: {
     resultsTitle: '{{occasion}} için öneriler',
@@ -142,7 +161,36 @@ export const tr = {
       shoes: 'Bu hava ve etkinliğe uygun ayakkabı',
       outerwear: 'Bu soğuğa uygun bir mont ya da kaban',
     },
+    feedback: {
+      wear: 'Bunu giyiyorum',
+      wearing: 'Bugün bunu giyiyorsun',
+      dislike: 'Beğenmedim',
+      disliked: 'Not aldım, bunu bir daha önermeyeceğim.',
+      undo: 'Geri al',
+      dislikeTitle: 'Neyi beğenmedin?',
+      dislikeBody: 'Cevabın sonraki önerileri iyileştirmek için kullanılır.',
+      failed: 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.',
+      reasons: {
+        colors: 'Renkler uymuyor',
+        weather: 'Havaya uygun değil',
+        occasion: 'Etkinliğe uygun değil',
+        style: 'Benim tarzım değil',
+        other: 'Başka bir neden',
+      },
+    },
+    steer: {
+      title: 'Başka bir şey mi istersin?',
+      more_casual: 'Daha rahat',
+      more_formal: 'Daha şık',
+      simpler: 'Daha sade',
+      different: 'Bambaşka',
+      applied: '“{{steer}}” isteğine göre yeni öneriler',
+      nothing: 'Bu isteğe uyan farklı bir kombin bulamadım; gardırobundaki seçenekler sınırlı olabilir.',
+    },
     reasons: {
+      balanced_silhouette: 'Dengeli siluet',
+      fabric_weather: 'Kumaşı havaya uygun',
+      accessory_match: 'Aksesuarlar kombinle uyumlu',
       classic_formula: 'Klasik kombin kalıbı',
       color_pair: 'Uyumlu renk ikilisi',
       contrast: 'Açık–koyu dengesi',
@@ -247,6 +295,25 @@ export const tr = {
     pattern: 'Desen',
     formality: 'Resmiyet',
     warmth: 'Kalınlık',
+    fit: 'Kesim',
+    fabric: 'Kumaş',
+    optional: 'isteğe bağlı',
+  },
+  fits: {
+    slim: 'Dar',
+    regular: 'Normal',
+    relaxed: 'Bol / Oversize',
+  },
+  fabrics: {
+    cotton: 'Pamuk',
+    denim: 'Denim',
+    knit: 'Triko',
+    wool: 'Yün / Kaşe',
+    linen: 'Keten',
+    satin: 'Saten / İpek',
+    leather: 'Deri / Süet',
+    synthetic: 'Sentetik',
+    velvet: 'Kadife',
   },
   baseTypes: {
     top: 'Üst',
@@ -268,6 +335,7 @@ export const tr = {
     skirt: 'Etek',
     shorts: 'Şort',
     leggings: 'Tayt',
+    sweatpants: 'Eşofman altı',
     dress: 'Elbise',
     jumpsuit: 'Tulum',
     blazer: 'Ceket / Blazer',
@@ -279,6 +347,7 @@ export const tr = {
     heels: 'Topuklu ayakkabı',
     boots: 'Bot / Çizme',
     sandals: 'Sandalet',
+    oxfords: 'Oxford / Derby',
     bag: 'Çanta',
     scarf: 'Şal / Atkı',
     belt: 'Kemer',
@@ -320,6 +389,7 @@ export const tr = {
   },
   patterns: {
     solid: 'Düz',
+    heather: 'Melanj / Kırçıllı',
     striped: 'Çizgili',
     checked: 'Kareli',
     floral: 'Çiçekli',
@@ -343,5 +413,7 @@ export const tr = {
 } as const;
 
 // Diğer diller bu yapıyı birebir doldurmak zorundadır (metinler serbest).
-type DeepString<T> = { [K in keyof T]: T[K] extends string ? string : DeepString<T[K]> };
+type DeepString<T> = {
+  [K in keyof T]: T[K] extends string ? string : DeepString<T[K]>;
+};
 export type Translation = DeepString<typeof tr>;

@@ -19,6 +19,7 @@ export type Occasion = 'work' | 'casual' | 'sport' | 'event' | 'dinner';
 
 export const FORMALITY_RANGE: Record<Occasion, [number, number]> = {
   casual: [1, 3],
+  // "sport" kimliği korunur ama anlamı "Rahat / Spor şık": spor salonu değil, rahat giyim.
   sport: [1, 2],
   work: [2, 4],
   dinner: [2, 4],
@@ -33,37 +34,81 @@ export const MAX_FORMALITY_DRIFT = 1;
 // birine uyarsa bonus alır. Kalıplar yasak değil, yön gösterir.
 // ---------------------------------------------------------------------------
 
-type Formula = { top?: string[]; bottom?: string[]; dress?: string[]; shoes: string[]; outerwear?: string[] };
+type Formula = {
+  top?: string[];
+  bottom?: string[];
+  dress?: string[];
+  shoes: string[];
+  outerwear?: string[];
+};
 
+const COMFY_TOPS = ['t_shirt', 'sweatshirt', 'sweater', 'cardigan'];
 const SMART_TOPS = ['blouse', 'shirt', 'sweater', 'cardigan'];
 const CASUAL_TOPS = ['t_shirt', 'sweater', 'sweatshirt', 'cardigan', 'shirt', 'blouse'];
 
 export const FORMULAS: Record<Occasion, Formula[]> = {
   work: [
-    { top: SMART_TOPS, bottom: ['trousers', 'skirt'], shoes: ['flats', 'heels', 'boots'] },
-    { top: ['blouse', 'shirt', 'sweater'], bottom: ['jeans'], shoes: ['flats', 'boots'], outerwear: ['blazer', 'trench_coat', 'coat'] },
+    {
+      top: SMART_TOPS,
+      bottom: ['trousers', 'skirt'],
+      shoes: ['flats', 'heels', 'boots', 'oxfords'],
+    },
+    {
+      top: ['blouse', 'shirt', 'sweater'],
+      bottom: ['jeans'],
+      shoes: ['flats', 'boots'],
+      outerwear: ['blazer', 'trench_coat', 'coat'],
+    },
     { dress: ['dress', 'jumpsuit'], shoes: ['flats', 'heels', 'boots'] },
   ],
   casual: [
-    { top: CASUAL_TOPS, bottom: ['jeans', 'trousers', 'skirt', 'shorts'], shoes: ['sneakers', 'boots', 'flats', 'sandals'] },
+    {
+      top: CASUAL_TOPS,
+      bottom: ['jeans', 'trousers', 'skirt', 'shorts', 'sweatpants'],
+      shoes: ['sneakers', 'boots', 'flats', 'sandals'],
+    },
     { dress: ['dress'], shoes: ['sneakers', 'flats', 'sandals', 'boots'] },
   ],
   dinner: [
-    { top: ['blouse', 'shirt', 'sweater'], bottom: ['jeans', 'trousers', 'skirt'], shoes: ['heels', 'boots', 'flats'] },
+    {
+      top: ['blouse', 'shirt', 'sweater'],
+      bottom: ['jeans', 'trousers', 'skirt'],
+      shoes: ['heels', 'boots', 'flats'],
+    },
     { dress: ['dress', 'jumpsuit'], shoes: ['heels', 'boots', 'flats'] },
   ],
   event: [
     { dress: ['dress', 'jumpsuit'], shoes: ['heels', 'flats'] },
-    { top: ['blouse', 'shirt'], bottom: ['trousers', 'skirt'], shoes: ['heels', 'flats'] },
+    {
+      top: ['blouse', 'shirt'],
+      bottom: ['trousers', 'skirt'],
+      shoes: ['heels', 'flats'],
+    },
   ],
-  sport: [{ top: ['t_shirt', 'sweatshirt'], bottom: ['leggings', 'shorts'], shoes: ['sneakers'] }],
+  sport: [
+    {
+      top: COMFY_TOPS,
+      bottom: ['leggings', 'sweatpants', 'jeans', 'shorts'],
+      shoes: ['sneakers'],
+    },
+    { dress: ['dress', 'jumpsuit'], shoes: ['sneakers'] },
+  ],
 };
 
 // ---------------------------------------------------------------------------
 // Parça türü uyumsuzlukları: birlikte giyilmesi stil açısından hatalı sayılan ikililer.
 // ---------------------------------------------------------------------------
 
+/** Rahat / Spor şık etkinliğinde önerilmeyen parçalar. */
+export const NOT_COMFY = ['heels', 'oxfords', 'blazer', 'blouse', 'shirt'];
+
 export const CATEGORY_CLASHES: [string, string][] = [
+  ['sweatpants', 'heels'],
+  ['sweatpants', 'blazer'],
+  ['sweatpants', 'coat'],
+  ['sweatpants', 'oxfords'],
+  ['leggings', 'oxfords'],
+  ['shorts', 'oxfords'],
   ['sweatshirt', 'heels'],
   ['sweatshirt', 'blazer'],
   ['sweatshirt', 'coat'],
@@ -154,15 +199,46 @@ export const CLASH_PAIRS: [ColorId, ColorId][] = [
  * Deri tonu uyumu: ayakkabı rengi alt parçayla (ya da elbiseyle) uyumlu olmalı.
  * Siyah ayakkabı soğuk ve koyu tonlarla, kahverengi tonlar sıcak tonlar ve kotla.
  */
-export const SHOE_HARMONY: { shoes: ColorId[]; goodWith: ColorId[]; avoidWith: ColorId[] }[] = [
+export const SHOE_HARMONY: {
+  shoes: ColorId[];
+  goodWith: ColorId[];
+  avoidWith: ColorId[];
+}[] = [
   {
     shoes: ['black', 'charcoal'],
-    goodWith: ['black', 'charcoal', 'gray', 'navy', 'white', 'blue', 'light_blue', 'burgundy', 'red', 'emerald', 'pink', 'powder_pink'],
+    goodWith: [
+      'black',
+      'charcoal',
+      'gray',
+      'navy',
+      'white',
+      'blue',
+      'light_blue',
+      'burgundy',
+      'red',
+      'emerald',
+      'pink',
+      'powder_pink',
+    ],
     avoidWith: ['brown', 'camel', 'taupe', 'olive', 'mustard', 'terracotta'],
   },
   {
     shoes: ['brown', 'camel', 'taupe'],
-    goodWith: ['navy', 'blue', 'light_blue', 'beige', 'cream', 'camel', 'brown', 'olive', 'white', 'taupe', 'burgundy', 'mustard', 'terracotta'],
+    goodWith: [
+      'navy',
+      'blue',
+      'light_blue',
+      'beige',
+      'cream',
+      'camel',
+      'brown',
+      'olive',
+      'white',
+      'taupe',
+      'burgundy',
+      'mustard',
+      'terracotta',
+    ],
     avoidWith: ['black', 'charcoal'],
   },
 ];
@@ -174,6 +250,74 @@ export const CONTRAST = {
   /** Bu farkın altında üst ve alt "birbirine karışır"; aynı aileden değilse cezalı. */
   flat: 12,
 };
+
+// ---------------------------------------------------------------------------
+// Kesim (isteğe bağlı etiket): siluet dengesi. Bol üst + dar alt ya da dar üst + bol alt
+// dengeli sayılır; iki bol parça (rahat giyim dışında) hacimli ve dağınık görünür.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Kumaş (isteğe bağlı etiket)
+// ---------------------------------------------------------------------------
+
+/** Sıcak havada (kalınlık hedefi 1–2) uygun olmayan ve soğukta (4–5) öne çıkan kumaşlar. */
+export const WARM_FABRICS = ['wool', 'knit', 'velvet'];
+/** Sıcak havada öne çıkan, soğukta uygun olmayan kumaşlar. */
+export const COOL_FABRICS = ['linen'];
+/** Dikkat çeken dokular: bir kombinde birden fazlası fazla gelir. */
+export const STATEMENT_FABRICS = ['satin', 'leather', 'velvet'];
+/** Akşam ve davette öne çıkan, rahat giyimde uymayan kumaşlar. */
+export const DRESSY_FABRICS = ['satin', 'velvet'];
+
+// ---------------------------------------------------------------------------
+// Aksesuarlar: kombine en fazla 2 aksesuar eklenir (çanta + bir tane daha).
+// ---------------------------------------------------------------------------
+
+/** Takıda metal tonu: altın sıcak tonlarla, gümüş soğuk tonlarla. */
+export const GOLD_WITH: ColorId[] = [
+  'camel',
+  'brown',
+  'beige',
+  'cream',
+  'olive',
+  'burgundy',
+  'mustard',
+  'terracotta',
+  'black',
+  'white',
+  'emerald',
+];
+export const SILVER_WITH: ColorId[] = [
+  'navy',
+  'gray',
+  'charcoal',
+  'black',
+  'white',
+  'blue',
+  'light_blue',
+  'pink',
+  'powder_pink',
+  'lilac',
+  'burgundy',
+];
+
+/** Takının öne çıktığı etkinlikler (rahat giyimde takı önerilmez). */
+export const JEWELRY_BONUS: Record<Occasion, number> = {
+  event: 4,
+  dinner: 4,
+  work: 2,
+  casual: 0,
+  sport: -10,
+};
+
+/** Bu puanın altındaki aksesuar kombine eklenmez: zorlama aksesuar yerine hiç aksesuar. */
+export const ACCESSORY_MIN_SCORE = 2;
+
+// ---------------------------------------------------------------------------
+// Yönlendirme ("Daha rahat", "Daha şık", "Daha sade", "Bambaşka")
+// ---------------------------------------------------------------------------
+
+export type Steer = 'more_casual' | 'more_formal' | 'simpler' | 'different';
 
 /** Puan ağırlıkları: kuralların birbirine göre önemi. */
 export const WEIGHTS = {
@@ -194,4 +338,27 @@ export const WEIGHTS = {
   categoryClash: -25,
   formalitySpread: -8,
   newColorStory: 6,
+  // Kesim
+  balancedSilhouette: 4,
+  doubleVolume: -6,
+  // Kumaş
+  fabricWeatherGood: 3,
+  fabricWeatherBad: -8,
+  dressyFabricMatch: 3,
+  dressyFabricComfy: -4,
+  doubleDenim: -5,
+  extraStatement: -4,
+  // Geçmiş
+  shownRecently: -10,
+  upperWornRecently: -15,
+  upperShownYesterday: -4,
+  // Rahat / Spor şık
+  comfySneakers: 4,
+  notComfy: -12,
+  // Yönlendirme
+  steerSimplerNeutral: 8,
+  steerSimplerColor: -4,
+  steerSimplerPattern: -6,
+  steerDifferentMain: -30,
+  steerDifferentOther: -8,
 };

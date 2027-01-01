@@ -74,6 +74,8 @@ export default function AddItemsScreen() {
           primary_color: form.primaryColor,
           secondary_color: form.secondaryColor,
           pattern: form.pattern,
+          fit: form.fit,
+          fabric: form.fabric,
           formality: form.formality,
           warmth: form.warmth,
         });
@@ -113,9 +115,7 @@ export default function AddItemsScreen() {
         <View style={styles.topBarSide} />
       </SafeAreaView>
       <ScrollView contentContainerStyle={styles.list}>
-        <ThemedText themeColor="textSecondary">
-          {t('addItems.reviewIntro')}
-        </ThemedText>
+        <ThemedText themeColor="textSecondary">{t('addItems.reviewIntro')}</ThemedText>
         {drafts.map((draft, index) => (
           <DraftCard key={draft.key} draft={draft} index={index} categories={categories} />
         ))}

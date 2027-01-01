@@ -15,8 +15,7 @@ export const posthog = new PostHog(POSTHOG_PROJECT_KEY, {
   enableSessionReplay: false,
   // Ortam bilgisi, PostHog'un her olaya eklediği uygulama bilgilerine (sürüm, cihaz
   // modeli gibi) eklenir. Böylece otomatik olaylar dahil her olayda bulunur.
-  customAppProperties: (properties) =>
-    ({ ...properties, environment: ENVIRONMENT }) as PostHogCustomAppProperties,
+  customAppProperties: (properties) => ({ ...properties, environment: ENVIRONMENT }) as PostHogCustomAppProperties,
 });
 
 // İzleme planı: olay adı → gönderilen özellikler. Yeni olaylar önce tasarım dokümanındaki
@@ -28,10 +27,25 @@ type Events = {
   signed_out: Record<string, never>;
   password_reset_completed: Record<string, never>;
   app_lock_toggled: { enabled: boolean };
-  item_added: { source: 'camera' | 'gallery'; tag_source: 'device' | 'ai'; color_changed: boolean };
+  item_added: {
+    source: 'camera' | 'gallery';
+    tag_source: 'device' | 'ai';
+    color_changed: boolean;
+  };
   item_tags_edited: { fields: string[] };
   item_archived: Record<string, never>;
   item_add_started: { source: 'camera' | 'gallery'; count: number };
+  outfit_feedback: {
+    kind: 'wear' | 'dislike' | 'undo';
+    reason: 'colors' | 'weather' | 'occasion' | 'style' | 'other' | null;
+    rank: number;
+    engine_version: string;
+  };
+  recommendation_steered: {
+    occasion: 'work' | 'casual' | 'sport' | 'event' | 'dinner';
+    steer: 'more_casual' | 'more_formal' | 'simpler' | 'different';
+    outfit_count: number;
+  };
   recommendation_requested: {
     occasion: 'work' | 'casual' | 'sport' | 'event' | 'dinner';
     engine: 'rules' | 'hybrid';

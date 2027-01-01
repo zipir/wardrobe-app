@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { File } from 'expo-file-system';
 
-import type { BaseType, ColorId, PatternId } from '@/constants/wardrobe';
+import type { BaseType, ColorId, FabricId, FitId, PatternId } from '@/constants/wardrobe';
 import { WARDROBE_BUCKET } from '@/constants/wardrobe';
 import { supabase } from '@/lib/supabase';
 
@@ -30,19 +30,22 @@ export type Item = {
   primary_color: ColorId;
   secondary_color: ColorId | null;
   pattern: PatternId;
+  fit: FitId | null;
+  fabric: FabricId | null;
   formality: number;
   warmth: number;
+  last_worn_at: string | null;
   tag_source: 'device' | 'ai' | 'user';
   created_at: string;
 };
 
 export type ItemFields = Pick<
   Item,
-  'category_id' | 'primary_color' | 'secondary_color' | 'pattern' | 'formality' | 'warmth'
+  'category_id' | 'primary_color' | 'secondary_color' | 'pattern' | 'fit' | 'fabric' | 'formality' | 'warmth'
 >;
 
 const ITEM_COLUMNS =
-  'id, category_id, image_path, image_width, image_height, primary_color, secondary_color, pattern, formality, warmth, tag_source, created_at';
+  'id, category_id, image_path, image_width, image_height, primary_color, secondary_color, pattern, fit, fabric, formality, warmth, last_worn_at, tag_source, created_at';
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -75,7 +78,11 @@ async function fetchItems() {
 }
 
 export function useCategories() {
-  return useQuery({ queryKey: queryKeys.categories, queryFn: fetchCategories, staleTime: 60 * 60_000 });
+  return useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: fetchCategories,
+    staleTime: 60 * 60_000,
+  });
 }
 
 export function useItems() {

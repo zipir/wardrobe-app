@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { type ColorId, nearestColor, type PatternId } from '@/constants/wardrobe';
+import { type ColorId, type FabricId, type FitId, nearestColor, type PatternId } from '@/constants/wardrobe';
 import { cutoutAsync, type CutoutResult } from '@modules/subject-cutout';
 
 // Eklenmek üzere seçilen fotoğrafların taslakları.
@@ -16,6 +16,8 @@ export type DraftForm = {
   primaryColor: ColorId | null;
   secondaryColor: ColorId | null;
   pattern: PatternId;
+  fit: FitId | null;
+  fabric: FabricId | null;
   formality: number;
   warmth: number;
   /** Kullanıcı resmiyet/sıcaklığı elle değiştirdiyse kategori varsayılanı üzerine yazılmaz. */
@@ -76,6 +78,8 @@ export function addDrafts(uris: string[], source: DraftSource) {
       primaryColor: null,
       secondaryColor: null,
       pattern: 'solid',
+      fit: null,
+      fabric: null,
       formality: 3,
       warmth: 3,
       formalityTouched: false,
@@ -106,7 +110,12 @@ async function processQueue() {
         updateDraft(key, (d) => ({
           status: 'ready',
           cutout,
-          form: { ...d.form, primaryColor: primary, secondaryColor: secondary, suggestedColor: primary },
+          form: {
+            ...d.form,
+            primaryColor: primary,
+            secondaryColor: secondary,
+            suggestedColor: primary,
+          },
         }));
       } catch (error) {
         updateDraft(key, { status: 'failed', error: cutoutError(error) });

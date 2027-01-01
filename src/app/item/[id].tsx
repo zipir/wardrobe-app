@@ -13,7 +13,15 @@ import { ItemImage } from '@/components/wardrobe/item-image';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
-import { archiveItem, type Item, queryKeys, updateItem, useCategories, useImageUrls, useItems } from '@/lib/wardrobe-api';
+import {
+  archiveItem,
+  type Item,
+  queryKeys,
+  updateItem,
+  useCategories,
+  useImageUrls,
+  useItems,
+} from '@/lib/wardrobe-api';
 
 // Parça ayrıntısı: etiketleri düzenleme ve gardıroptan kaldırma (arşiv).
 export default function ItemScreen() {
@@ -54,6 +62,8 @@ function toValues(item: Item): ItemFormValues {
     primaryColor: item.primary_color,
     secondaryColor: item.secondary_color,
     pattern: item.pattern,
+    fit: item.fit,
+    fabric: item.fabric,
     formality: item.formality,
     warmth: item.warmth,
   };
@@ -69,7 +79,9 @@ function ItemEditor({ item }: { item: Item }) {
   const [error, setError] = useState<string | null>(null);
 
   const original = toValues(item);
-  const changedFields = (Object.keys(values) as (keyof ItemFormValues)[]).filter((key) => values[key] !== original[key]);
+  const changedFields = (Object.keys(values) as (keyof ItemFormValues)[]).filter(
+    (key) => values[key] !== original[key],
+  );
   const changed = changedFields.length > 0;
 
   const save = async () => {
@@ -82,6 +94,8 @@ function ItemEditor({ item }: { item: Item }) {
         primary_color: values.primaryColor,
         secondary_color: values.secondaryColor,
         pattern: values.pattern,
+        fit: values.fit,
+        fabric: values.fabric,
         formality: values.formality,
         warmth: values.warmth,
       });

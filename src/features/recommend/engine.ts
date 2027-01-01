@@ -1,4 +1,4 @@
-// Kural tabanlı öneri motoru (rules-2).
+// Kural tabanlı öneri motoru (rules-3).
 //
 // Saf bir modüldür: ağ, depolama veya React kullanmaz. Aynı girdiye her zaman aynı çıktıyı
 // verir; bu yüzden telefondan bağımsız test edilebilir ve ileride sunucuya taşınabilir.
@@ -7,32 +7,51 @@
 // Akış: 1) hedefleri belirle (resmiyet aralığı, kalınlık seviyesi) → 2) her yuva için uygun
 // parçaları ele → 3) tamamlanmış kombinleri üret → 4) stil kılavuzuna göre puanla →
 // 5) birbirinden farklı (farklı renk hikâyeli) en iyi 3 kombini seç.
+// 6) her kombine uyumlu aksesuarları ekle (çanta + bir tane daha).
 // Kombin çıkmazsa önce resmiyet, en son sıcaklık kuralı bir kademe gevşetilir.
+// Geçmiş: giyilen kombinler 7 gün, beğenilmeyenler 30 gün tekrar önerilmez.
 
-import { type BaseType, COLORS, type ColorId, type PatternId } from '../../constants/wardrobe';
 import {
+  type BaseType,
+  COLORS,
+  type ColorId,
+  type FabricId,
+  type FitId,
+  type PatternId,
+} from '../../constants/wardrobe';
+import {
+  ACCESSORY_MIN_SCORE,
   CATEGORY_CLASHES,
   CLASH_PAIRS,
   CONTRAST,
+  COOL_FABRICS,
   DENIM_NEUTRAL,
+  DRESSY_FABRICS,
   FORMALITY_RANGE,
   FORMULAS,
+  GOLD_WITH,
   GOOD_PAIRS,
+  JEWELRY_BONUS,
   LEATHER_NEUTRAL,
   MAX_FORMALITY_DRIFT,
+  NOT_COMFY,
   type Occasion,
   SHOE_HARMONY,
+  SILVER_WITH,
+  STATEMENT_FABRICS,
+  type Steer,
+  WARM_FABRICS,
   WEIGHTS,
 } from './style-guide';
 
-export { FORMALITY_RANGE, type Occasion } from './style-guide';
+export { FORMALITY_RANGE, type Occasion, type Steer } from './style-guide';
 
-export const ENGINE_VERSION = 'rules-2';
+export const ENGINE_VERSION = 'rules-3';
 
 /** Varsayılan sıra; kullanım sıklığına göre ekranda yeniden sıralanır. */
 export const OCCASIONS: Occasion[] = ['casual', 'work', 'dinner', 'event', 'sport'];
 
-export type Slot = 'top' | 'bottom' | 'dress' | 'outerwear' | 'shoes';
+export type Slot = 'top' | 'bottom' | 'dress' | 'outerwear' | 'shoes' | 'accessory';
 
 export type EngineItem = {
   id: string;
@@ -42,6 +61,9 @@ export type EngineItem = {
   primaryColor: ColorId;
   secondaryColor: ColorId | null;
   pattern: PatternId;
+  /** İsteğe bağlı etiketler; boşsa ilgili kurallar atlanır. */
+  fit?: FitId | null;
+  fabric?: FabricId | null;
   formality: number;
   warmth: number;
   /** Kategorinin varsayılan resmiyeti; hatalı etiketleri sınırlamak için. */
@@ -62,6 +84,10 @@ export type HistoryOutfit = {
   /** YYYY-MM-DD, kullanıcının yerel tarihi */
   localDate: string;
   items: OutfitPiece[];
+  /** Kullanıcı "Bunu giyiyorum" dedi */
+  worn?: boolean;
+  /** Kullanıcı "Beğenmedim" dedi */
+  disliked?: boolean;
 };
 
 export type EngineInput = {
@@ -73,6 +99,10 @@ export type EngineInput = {
   history: HistoryOutfit[];
   /** YYYY-MM-DD */
   today: string;
+  /** Yönlendirme: "Daha rahat", "Daha şık", "Daha sade", "Bambaşka" */
+  steer?: Steer | null;
+  /** "Bambaşka" için: bir önceki önerideki parçalar (mümkün olduğunca tekrar kullanılmaz). */
+  avoid?: string[];
 };
 
 export type Reason =
@@ -87,6 +117,9 @@ export type Reason =
   | 'light_layer'
   | 'rain_ready'
   | 'occasion_match'
+  | 'balanced_silhouette'
+  | 'fabric_weather'
+  | 'accessory_match'
   | 'fresh';
 
 export type RecommendedOutfit = {
@@ -115,7 +148,7 @@ export type EngineResult = {
 // Hedefler
 // ---------------------------------------------------------------------------
 
-const SPORT_SLUGS = new Set(['t_shirt', 'sweatshirt', 'leggings', 'shorts', 'sneakers', 'puffer']);
+const notComfy = new Set(NOT_COMFY);
 
 /** Günün hissedilen sıcaklığı: gündüz saatleri ağırlıklı (en yüksek %65, en düşük %35). */
 export function dayTemperature(weather: EngineWeather) {
@@ -236,8 +269,16 @@ const PHASES = [
   { formalitySlack: 1, warmthSlack: 1 },
 ];
 
+/** Yönlendirmeyle kaydırılmış resmiyet aralığı. */
+function formalityRange(occasion: Occasion, steer: Steer | null | undefined): [number, number] {
+  const [min, max] = FORMALITY_RANGE[occasion];
+  if (steer === 'more_casual') return [Math.max(1, min - 1), Math.max(1, max - 1)];
+  if (steer === 'more_formal') return [Math.min(5, min + 1), Math.min(5, max + 1)];
+  return [min, max];
+}
+
 export function recommend(input: EngineInput): EngineResult {
-  const formality = FORMALITY_RANGE[input.occasion];
+  const formality = formalityRange(input.occasion, input.steer);
   const warmth = warmthTarget(input.weather);
   const rainy = isRainy(input.weather);
 
@@ -247,7 +288,14 @@ export function recommend(input: EngineInput): EngineResult {
     if (outfits.length > 0) {
       // Sıcaklık gevşetildiyse kombin var ama hava için eksik parça var: kullanıcıya söylenir.
       const missing = rules.warmthSlack > 0 ? findMissing(input, { ...rules, warmthSlack: 0, formalitySlack: 1 }) : [];
-      return { outfits, warmthTarget: warmth, formalityRange: formality, rainy, relaxed: phase > 0, missing };
+      return {
+        outfits,
+        warmthTarget: warmth,
+        formalityRange: formality,
+        rainy,
+        relaxed: phase > 0,
+        missing,
+      };
     }
   }
 
@@ -257,7 +305,13 @@ export function recommend(input: EngineInput): EngineResult {
     formalityRange: formality,
     rainy,
     relaxed: true,
-    missing: findMissing(input, { formality, warmth, rainy, formalitySlack: 1, warmthSlack: 0 }),
+    missing: findMissing(input, {
+      formality,
+      warmth,
+      rainy,
+      formalitySlack: 1,
+      warmthSlack: 0,
+    }),
   };
 }
 
@@ -266,35 +320,66 @@ function run(input: EngineInput, rules: Rules): RecommendedOutfit[] {
   const slots = candidatesBySlot(input, rules, recent);
   const combos = buildCombos(slots, rules, input, recent);
   const chosen = pickDiverse(combos, 3).sort((a, b) => b.score - a.score);
-  return chosen.map((combo, index) => ({
-    rank: index + 1,
-    score: Math.round(combo.score * 100) / 100,
-    reasons: combo.reasons.slice(0, 3),
-    items: combo.pieces.map((p) => ({ itemId: p.item.id, slot: p.slot })),
-  }));
+  const usedAccessories = new Map<string, number>();
+  return chosen.map((combo, index) => {
+    const accessories = pickAccessories(combo, input, rules, usedAccessories);
+    const reasons =
+      accessories.length > 0 ? [...combo.reasons.slice(0, 2), 'accessory_match' as Reason] : combo.reasons;
+    return {
+      rank: index + 1,
+      score: Math.round(combo.score * 100) / 100,
+      reasons: reasons.slice(0, 3),
+      items: [
+        ...combo.pieces.map((p) => ({ itemId: p.item.id, slot: p.slot })),
+        ...accessories.map((item) => ({
+          itemId: item.id,
+          slot: 'accessory' as Slot,
+        })),
+      ],
+    };
+  });
 }
 
 type RecentUse = {
-  /** Parçanın en son kaç gün önce önerildiği */
-  daysAgo: Map<string, number>;
-  /** Son 7 günde önerilmiş ana parça birleşimleri */
-  combos: Set<string>;
+  /** Parçanın en son kaç gün önce giyildiği */
+  wornDaysAgo: Map<string, number>;
+  /** Parçanın en son kaç gün önce önerildiği (giyilmese de) */
+  shownDaysAgo: Map<string, number>;
+  /** Son 7 günde giyilen ana parça birleşimleri: tekrar önerilmez */
+  wornCombos: Set<string>;
+  /** Son 30 günde beğenilmeyen ana parça birleşimleri: tekrar önerilmez */
+  dislikedCombos: Set<string>;
+  /** Son 7 günde önerilmiş (ama giyilmemiş) birleşimler: hafif ceza */
+  shownCombos: Set<string>;
 };
 
 function recentUse(input: EngineInput): RecentUse {
-  const daysAgo = new Map<string, number>();
-  const combos = new Set<string>();
+  const wornDaysAgo = new Map<string, number>();
+  const shownDaysAgo = new Map<string, number>();
+  const wornCombos = new Set<string>();
+  const dislikedCombos = new Set<string>();
+  const shownCombos = new Set<string>();
+  const remember = (map: Map<string, number>, id: string, ago: number) => {
+    const prev = map.get(id);
+    if (prev === undefined || ago < prev) map.set(id, ago);
+  };
   for (const outfit of input.history) {
     const ago = daysBetween(input.today, outfit.localDate);
+    if (ago < 0 || ago > 30) continue;
+    const key = mainKey(outfit.items);
+    // Beğenilmeyen kombin bugün de dahil 30 gün önerilmez.
+    if (outfit.disliked) dislikedCombos.add(key);
     // Bugünün önerileri tekrar sayılmaz; aynı gün başka etkinlik için aynı parça önerilebilir.
-    if (ago <= 0 || ago > 7) continue;
-    combos.add(mainKey(outfit.items));
-    for (const piece of outfit.items) {
-      const prev = daysAgo.get(piece.itemId);
-      if (prev === undefined || ago < prev) daysAgo.set(piece.itemId, ago);
+    if (ago === 0 || ago > 7) continue;
+    if (outfit.worn) {
+      wornCombos.add(key);
+      for (const piece of outfit.items) remember(wornDaysAgo, piece.itemId, ago);
+    } else {
+      shownCombos.add(key);
+      for (const piece of outfit.items) remember(shownDaysAgo, piece.itemId, ago);
     }
   }
-  return { daysAgo, combos };
+  return { wornDaysAgo, shownDaysAgo, wornCombos, dislikedCombos, shownCombos };
 }
 
 function slotOf(item: EngineItem): Slot | null {
@@ -306,7 +391,7 @@ function slotOf(item: EngineItem): Slot | null {
     case 'shoes':
       return item.baseType;
     default:
-      // Aksesuarlar V1'de kombine eklenmiyor.
+      // Aksesuarlar ana kombin kurulduktan sonra ayrıca eklenir (pickAccessories).
       return null;
   }
 }
@@ -349,11 +434,8 @@ function eligibility(item: EngineItem, slot: Slot, rules: Rules, occasion: Occas
       break;
   }
 
-  // Spor: ayakkabı spor ayakkabı olmalı; elbise önerilmez.
-  if (occasion === 'sport') {
-    if (slot === 'dress') return null;
-    if (slot === 'shoes' && item.slug !== null && item.slug !== 'sneakers') return null;
-  }
+  // Rahat / Spor şık: topuklu ve klasik ayakkabı olmaz (diğer resmi parçalar puanla elenir).
+  if (occasion === 'sport' && slot === 'shoes' && (item.slug === 'heels' || item.slug === 'oxfords')) return null;
 
   return fOut * 8 + Math.abs(w - T) * 2;
 }
@@ -365,8 +447,8 @@ function candidatesBySlot(input: EngineInput, rules: Rules, recent: RecentUse) {
     if (!slot) continue;
     const penalty = eligibility(item, slot, rules, input.occasion);
     if (penalty === null) continue;
-    const ago = recent.daysAgo.get(item.id);
-    const repeat = ago === undefined ? 0 : ago <= 2 ? 6 : 2;
+    const worn = recent.wornDaysAgo.get(item.id);
+    const repeat = worn === undefined ? 0 : worn <= 2 ? 6 : 2;
     const jitter = hash(`${input.today}|${input.occasion}|${item.id}`) * 2;
     const list = bySlot.get(slot) ?? [];
     list.push({ item, slot, base: penalty + repeat - jitter });
@@ -417,9 +499,12 @@ const REASON_ORDER: Reason[] = [
   'contrast',
   'tonal',
   'neutral_base',
+  'balanced_silhouette',
+  'fabric_weather',
   'light_layer',
   'one_pattern',
   'fresh',
+  'accessory_match',
 ];
 
 function scoreCombo(
@@ -440,9 +525,11 @@ function scoreCombo(
   // Soğukta (12° altı) dış giyim gerçekten kalın olmalı: ceket yetmez, mont ya da kaban gerekir.
   if (outer && T >= 4 && outer.item.warmth < T - rules.warmthSlack) return null;
 
-  // Tekrar engeli: aynı ana parça birleşimi son 7 günde önerildiyse kullanılmaz.
+  // Tekrar engeli: beğenilmeyen birleşim hiç, son 7 günde giyilen birleşim kurallar
+  // gevşetilmedikçe önerilmez.
   const key = mainKey(pieces.map((p) => ({ itemId: p.item.id, slot: p.slot })));
-  const repeated = recent.combos.has(key);
+  if (recent.dislikedCombos.has(key)) return null;
+  const repeated = recent.wornCombos.has(key);
   if (repeated && rules.formalitySlack === 0) return null;
 
   const reasons: Reason[] = [];
@@ -476,17 +563,25 @@ function scoreCombo(
   }
 
   // --- Tekrar ---
-  const upperAgo = recent.daysAgo.get(upper.item.id);
-  if (upperAgo !== undefined && upperAgo <= 2) score -= 15;
+  const upperWorn = recent.wornDaysAgo.get(upper.item.id);
+  if (upperWorn !== undefined && upperWorn <= 2) score += WEIGHTS.upperWornRecently;
+  const upperShown = recent.shownDaysAgo.get(upper.item.id);
+  if (upperShown !== undefined && upperShown <= 1) score += WEIGHTS.upperShownYesterday;
   if (repeated) score -= 25;
+  if (recent.shownCombos.has(key)) score += WEIGHTS.shownRecently;
+
+  // --- Kesim ve kumaş (isteğe bağlı etiketler) ---
+  const fabric = scoreFitAndFabric(pieces, upper, bottom, rules, input.occasion);
+  score += fabric.score;
+  reasons.push(...fabric.reasons);
 
   // --- Renk ---
   const color = scoreColors(pieces, upper, bottom, shoe);
   score += color.score;
   reasons.push(...color.reasons);
 
-  // --- Desen: en fazla bir desenli parça ---
-  const patterned = pieces.filter((p) => p.item.pattern !== 'solid').length;
+  // --- Desen: en fazla bir desenli parça (melanj düz sayılır) ---
+  const patterned = pieces.filter((p) => p.item.pattern !== 'solid' && p.item.pattern !== 'heather').length;
   if (patterned === 1) {
     score += WEIGHTS.onePattern;
     reasons.push('one_pattern');
@@ -512,14 +607,27 @@ function scoreCombo(
   if (input.occasion === 'event' && upper.slot === 'dress') occasionBonus += 6;
   if (input.occasion === 'work' && outer?.item.slug === 'blazer') occasionBonus += 4;
   if (input.occasion === 'sport') {
-    occasionBonus += pieces.filter((p) => p.item.slug && SPORT_SLUGS.has(p.item.slug)).length * 3;
-    score -= pieces.filter((p) => p.item.slug && !SPORT_SLUGS.has(p.item.slug)).length * 8;
+    if (shoe.item.slug === 'sneakers') occasionBonus += WEIGHTS.comfySneakers;
+    score += pieces.filter((p) => p.item.slug && notComfy.has(p.item.slug)).length * WEIGHTS.notComfy;
   }
   if (occasionBonus > 0) reasons.push('occasion_match');
   score += occasionBonus;
 
-  // --- Hiçbir parçası son 7 günde önerilmemiş kombin ---
-  if (pieces.every((p) => !recent.daysAgo.has(p.item.id))) {
+  // --- Yönlendirme ---
+  if (input.steer === 'simpler') {
+    if (color.story === 'neutral') score += WEIGHTS.steerSimplerNeutral;
+    const coloredCount = pieces.filter((p) => !colorInfo.get(p.item.primaryColor)?.neutral).length;
+    score += coloredCount * WEIGHTS.steerSimplerColor + patterned * WEIGHTS.steerSimplerPattern;
+  }
+  if (input.steer === 'different' && input.avoid?.length) {
+    for (const piece of pieces) {
+      if (!input.avoid.includes(piece.item.id)) continue;
+      score += MAIN_SLOTS.includes(piece.slot) ? WEIGHTS.steerDifferentMain : WEIGHTS.steerDifferentOther;
+    }
+  }
+
+  // --- Hiçbir parçası son 7 günde önerilmemiş ya da giyilmemiş kombin ---
+  if (pieces.every((p) => !recent.wornDaysAgo.has(p.item.id) && !recent.shownDaysAgo.has(p.item.id))) {
     score += 2;
     reasons.push('fresh');
   }
@@ -634,6 +742,168 @@ function scoreColors(pieces: Candidate[], upper: Candidate, bottom: Candidate | 
   }
 
   return { score, reasons, story };
+}
+
+/** Kesim (siluet dengesi) ve kumaş (hava, etkinlik, doku) kuralları. Etiket yoksa puan değişmez. */
+function scoreFitAndFabric(
+  pieces: Candidate[],
+  upper: Candidate,
+  bottom: Candidate | null,
+  rules: Rules,
+  occasion: Occasion,
+) {
+  const reasons: Reason[] = [];
+  let score = 0;
+
+  // Siluet: bol üst + dar alt ya da dar üst + bol alt dengeli; iki bol parça hacimli.
+  if (bottom && upper.item.fit && bottom.item.fit) {
+    const fits = [upper.item.fit, bottom.item.fit];
+    if (fits.includes('relaxed') && fits.includes('slim')) {
+      score += WEIGHTS.balancedSilhouette;
+      reasons.push('balanced_silhouette');
+    } else if (fits[0] === 'relaxed' && fits[1] === 'relaxed' && occasion !== 'sport') {
+      score += WEIGHTS.doubleVolume;
+    }
+  }
+
+  const core = pieces.filter((p) => MAIN_SLOTS.includes(p.slot));
+  const T = rules.warmth;
+  let weatherGood = false;
+  for (const piece of core) {
+    const fabric = piece.item.fabric;
+    if (!fabric) continue;
+    // Hava: keten sıcakta, yün/triko/kadife soğukta.
+    if (COOL_FABRICS.includes(fabric)) {
+      if (T <= 2) weatherGood = true;
+      else if (T >= 4) score += WEIGHTS.fabricWeatherBad;
+    }
+    if (WARM_FABRICS.includes(fabric)) {
+      if (T >= 4) weatherGood = true;
+      else if (T <= 1) score += WEIGHTS.fabricWeatherBad;
+    }
+    // Etkinlik: saten ve kadife akşamda öne çıkar, rahat giyimde uymaz.
+    if (DRESSY_FABRICS.includes(fabric)) {
+      if (occasion === 'dinner' || occasion === 'event') score += WEIGHTS.dressyFabricMatch;
+      else if (occasion === 'sport') score += WEIGHTS.dressyFabricComfy;
+      if (rules.rainy && fabric === 'satin') score -= 3;
+    }
+  }
+  if (weatherGood) {
+    score += WEIGHTS.fabricWeatherGood;
+    reasons.push('fabric_weather');
+  }
+
+  // Kot üstüne kot: tonlar yeterince ayrışmıyorsa cezalı.
+  if (bottom && upper.item.fabric === 'denim' && (bottom.item.fabric === 'denim' || bottom.item.slug === 'jeans')) {
+    const l1 = colorInfo.get(upper.item.primaryColor)?.lightness ?? 50;
+    const l2 = colorInfo.get(bottom.item.primaryColor)?.lightness ?? 50;
+    if (Math.abs(l1 - l2) < 25) score += WEIGHTS.doubleDenim;
+  }
+
+  // Dikkat çeken dokular (saten, deri, kadife): ana parçalarda en fazla bir tane.
+  const statements = core.filter((p) => p.item.fabric && STATEMENT_FABRICS.includes(p.item.fabric)).length;
+  if (statements > 1) score += (statements - 1) * WEIGHTS.extraStatement;
+
+  return { score, reasons };
+}
+
+/** Siyah tonlu mu, kahve tonlu mu (deri eşyalarda ayakkabıyla uyum için)? */
+function leatherGroup(color: ColorId) {
+  return SHOE_HARMONY.findIndex((rule) => rule.shoes.includes(color));
+}
+
+/**
+ * Kombine uyumlu aksesuarları ekler: en fazla bir çanta ve bir tane daha (kemer, şal ya da takı).
+ * Aksesuar ana kombinin puanını değiştirmez; uymuyorsa hiç eklenmez.
+ */
+function pickAccessories(combo: Combo, input: EngineInput, rules: Rules, used: Map<string, number>): EngineItem[] {
+  const pieces = combo.pieces;
+  const shoe = pieces.find((p) => p.slot === 'shoes')!;
+  const bottom = pieces.find((p) => p.slot === 'bottom');
+  const upper = pieces.find((p) => p.slot === 'top' || p.slot === 'dress')!;
+  const outfitColors = new Set<ColorId>();
+  const outfitFamilies = new Set<string>();
+  for (const piece of pieces) {
+    for (const color of [piece.item.primaryColor, piece.item.secondaryColor]) {
+      if (color && !actsNeutral(color, piece)) {
+        outfitColors.add(color);
+        outfitFamilies.add(colorInfo.get(color)?.family ?? '');
+      }
+    }
+  }
+  const outfitPatterned = pieces.some((p) => p.item.pattern !== 'solid' && p.item.pattern !== 'heather');
+  const shoeGroup = leatherGroup(shoe.item.primaryColor);
+
+  const scored: { item: EngineItem; kind: string; score: number }[] = [];
+  for (const item of input.items) {
+    if (item.baseType !== 'accessory' || !item.slug) continue;
+    const kind = item.slug;
+    if (!['bag', 'belt', 'scarf', 'jewelry'].includes(kind)) continue;
+    if (input.avoid?.includes(item.id) && input.steer === 'different') continue;
+
+    const f = formalityOf(item);
+    if (outsideBy(f, rules.formality) > 1) continue;
+
+    let score = 0;
+    const info = colorInfo.get(item.primaryColor);
+    const patterned = item.pattern !== 'solid' && item.pattern !== 'heather';
+    if (patterned && outfitPatterned) continue;
+
+    // Renk: nötr her zaman uyar; renkliyse kombindeki bir rengi tekrar ediyorsa en iyisi.
+    if (!info || info.neutral || LEATHER_NEUTRAL.includes(item.primaryColor)) {
+      score += 2;
+    } else if (outfitColors.has(item.primaryColor) || outfitFamilies.has(info.family)) {
+      score += 5;
+    } else if (outfitColors.size === 0) {
+      score += 3; // nötr kombine tek vurgu rengi
+    } else {
+      const clash = [...outfitColors].some((c) => clashPairs.has(pairKey(c, item.primaryColor)));
+      if (clash) continue;
+      score -= 4;
+    }
+
+    switch (kind) {
+      case 'bag':
+      case 'belt': {
+        // Deri tonu ayakkabıyla aynı grupta olmalı (siyah–siyah, kahve–kahve).
+        const group = leatherGroup(item.primaryColor);
+        if (group >= 0 && shoeGroup >= 0) score += group === shoeGroup ? 3 : -5;
+        if (kind === 'belt') {
+          // Kemer: gömlek, bluz ya da elbiseyle; ayakkabıyla aynı deri tonunda; rahat giyimde yok.
+          if (input.occasion === 'sport') continue;
+          if (!['blouse', 'shirt', 'dress', 'jumpsuit'].includes(upper.item.slug ?? '')) continue;
+          if (upper.item.fit === 'relaxed') continue; // bol üst parça kemeri örter
+          if (group < 0 || group !== shoeGroup) continue;
+        }
+        break;
+      }
+      case 'scarf':
+        if (rules.warmth <= 2) continue;
+        if (rules.warmth >= 4) score += 4;
+        break;
+      case 'jewelry': {
+        score += JEWELRY_BONUS[input.occasion];
+        const base = bottom?.item.primaryColor ?? upper.item.primaryColor;
+        if (item.primaryColor === 'gold' && GOLD_WITH.includes(base)) score += 2;
+        if (item.primaryColor === 'silver' && SILVER_WITH.includes(base)) score += 2;
+        break;
+      }
+    }
+
+    // Aynı aksesuar üç kombinin hepsinde olmasın.
+    score -= (used.get(item.id) ?? 0) * 3;
+    score += hash(`${input.today}|acc|${item.id}`);
+    if (score >= ACCESSORY_MIN_SCORE) scored.push({ item, kind, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const picked: EngineItem[] = [];
+  const bag = scored.find((s) => s.kind === 'bag');
+  if (bag) picked.push(bag.item);
+  const other = scored.find((s) => s.kind !== 'bag');
+  if (other) picked.push(other.item);
+  for (const item of picked) used.set(item.id, (used.get(item.id) ?? 0) + 1);
+  return picked;
 }
 
 /**
